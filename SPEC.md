@@ -29,7 +29,7 @@ Names are suggestions. Propose changes in the plan if something is cleaner.
 | Table | Fields | Notes |
 | --- | --- | --- |
 | `category` | id, name, color, is_active, sort_order | Editable from the app. Archived (is_active = false), never deleted, so history is kept. |
-| `session` | id, category_id, start_utc, end_utc (null while running), source (`timer` or `quick_add`), note | One row per block of logged time. |
+| `session` | id, category_id, start_utc, end_utc (null while running), source (`timer` or `quick_add`), note, still_running_confirmed | One row per block of logged time. `still_running_confirmed` is set when I answer "yes, still running" to the 4-hour check. At most one row may have a null end_utc (enforced by a unique index). |
 | `target` | id, category_id, kind (`daily_minutes` or `weekly_days`), value, is_active | Editable from the app. |
 | `daily_check` | id, name, is_active | A habit that is ticked once a day. |
 | `daily_check_log` | check_id, date | A row exists if the check was done that day. |
