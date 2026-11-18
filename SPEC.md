@@ -51,10 +51,11 @@ Seed data on first run:
 
 **Timer**
 
-- Only one session can be running at a time. Starting a timer in another category stops the running one first.
+- Only one session can be running at a time. Starting a timer in another category stops the running one first, at the same moment the new one starts. Starting the category that is already running changes nothing.
 - The start time is stored in the database, so a running timer survives closing the browser or restarting the server.
-- If a timer has been running for more than 4 hours when the app is opened, the app asks whether it is still running and offers to set the correct end time.
-- Every session can be edited and deleted afterwards.
+- Timestamps are stored to the whole second, as UTC text like `2026-11-18T09:30:00+00:00`.
+- If a timer has been running for more than 4 hours when the app is opened, the app asks whether it is still running and offers to set the correct end time. The end time must be after the start and not in the future. If I answer "yes, still running", the app does not ask again for that session.
+- Every session can be edited and deleted afterwards (Milestone 2).
 
 **Quick-add**
 
