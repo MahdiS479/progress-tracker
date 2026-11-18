@@ -1,0 +1,63 @@
+{# The part of the Today page that buttons update. HTMX swaps it in after each click. #}
+
+{% if error %}
+<p class="error" role="alert">{{ error }}</p>
+{% endif %}
+
+<section>
+{% if running %}
+  {% if running.show_check %}
+  <div class="check" role="alert">
+    <p>Your <strong>{{ running.category_name }}</strong> timer has been running for {{ running.elapsed }}. Is it still running?</p>
+    <button hx-post="/timer/confirm">Yes, keep it running</button>
+    <form hx-post="/timer/stop-at">
+      <label>Stop it at
+        <input type="datetime-local" name="end_local" value="{{ running.now_input }}"
+               min="{{ running.start_input }}" max="{{ running.now_input }}" required>
+      </label>
+      <button type="submit">Stop at this time</button>
+    </form>
+  </div>
+  {% endif %}
+  <p class="running" style="--color: {{ running.color }}">
+    <strong>{{ running.category_name }}</strong> since {{ running.started }}
+    <span class="elapsed" id="elapsed" data-start="{{ running.start_iso }}">{{ running.elapsed }}</span>
+  </p>
+{% else %}
+  <p class="muted">No timer running.</p>
+{% endif %}
+</section>
+
+<section>
+  <h2>Start</h2>
+  <div class="buttons">
+  {% for c in categories %}
+    {% if running and running.category_id == c.id %}
+    <button class="cat stop" style="--color: {{ c.color }}" hx-post="/timer/stop">Stop {{ c.name }}</button>
+    {% else %}
+    <button class="cat" style="--color: {{ c.color }}" hx-post="/timer/start/{{ c.id }}">{{ c.name }}</button>
+    {% endif %}
+  {% endfor %}
+  </div>
+</section>
+
+<section>
+  <h2>Today's sessions</h2>
+  {% if sessions %}
+  <table>
+    <thead><tr><th>Category</th><th>Start</th><th>End</th><th>Duration</th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      <tr>
+        <td><span class="dot" style="--color: {{ s.color }}"></span>{{ s.category_name }}</td>
+        <td>{{ s.start }}</td>
+        <td>{{ s.end }}</td>
+        <td>{{ s.duration }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="muted">Nothing logged yet today.</p>
+  {% endif %}
+</section>
