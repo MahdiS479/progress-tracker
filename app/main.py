@@ -9,9 +9,8 @@ from contextlib import asynccontextmanager
 from datetime import date, datetime
 from pathlib import Path
 from typing import Annotated, Any
-from urllib.parse import parse_qs
 
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -85,10 +84,8 @@ def confirm(request: Request, conn: Conn) -> HTMLResponse:
 
 
 @app.post("/timer/stop-at", response_class=HTMLResponse)
-async def stop_at(request: Request, conn: Conn) -> HTMLResponse:
-    # The form arrives as "end_local=2026-11-18T14%3A30". parse_qs decodes it.
-    form = parse_qs((await request.body()).decode())
-    end_local = parse_form_time(form.get("end_local", [""])[0])
+def stop_at(request: Request, conn: Conn, end_local_text: Annotated[str, Form(alias="end_local")] = "") -> HTMLResponse:
+    end_local = parse_form_time(end_local_text)
     if end_local is None:
         return render_body(request, conn, "Please enter a valid time.")
     try:

@@ -128,3 +128,11 @@ The full plan with outcomes is in the build plan document. Only the current mile
 3. I can start a Swedish timer, close the browser, reopen it and see it still running with the right elapsed time.
 4. Pressing stop puts the session in today's list.
 5. The one-running-timer rule and the 4-hour check work, and both have tests.
+
+**Milestone 2: daily logging.** Daily use starts here. Done when:
+
+1. Quick-add buttons, the prayer tick and leak entry work.
+2. The Today page shows target progress, for example "Swedish 20/30 min" and "Gym 2/4".
+3. Categories can be edited in Settings.
+
+Also in Milestone 2: editing and deleting sessions (from today's list), and editing targets and daily checks in Settings.
