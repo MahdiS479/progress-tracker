@@ -1,4 +1,4 @@
-"""The Settings page: categories (and, later in this file, targets and daily checks).
+"""The Settings page: categories, targets and daily checks.
 
 An APIRouter is a group of routes kept in its own file; main.py plugs it into the app.
 """
@@ -9,7 +9,7 @@ from typing import Annotated, Any, Literal
 from fastapi import APIRouter, Form, Request
 from fastapi.responses import HTMLResponse
 
-from app import categories
+from app import categories, checks, targets
 from app.clock import now_utc, today_in_stockholm
 from app.web import Conn, templates
 
@@ -38,6 +38,11 @@ def settings_context(
         "active_categories": [c for c in all_cats if c.is_active],
         "archived_categories": [c for c in all_cats if not c.is_active],
         "suggested_color": categories.suggested_color(conn),
+        "targets": targets.all_targets(conn),
+        "kind_labels": targets.KIND_LABELS,
+        "target_limits": targets.TARGET_LIMITS,
+        "active_checks": [c for c in checks.all_checks(conn) if c.is_active],
+        "archived_checks": [c for c in checks.all_checks(conn) if not c.is_active],
         "error": error,
         "message": message,
     }
@@ -96,6 +101,80 @@ def archive_category(category_id: int, request: Request, conn: Conn) -> HTMLResp
 def restore_category(category_id: int, request: Request, conn: Conn) -> HTMLResponse:
     try:
         categories.restore_category(conn, category_id)
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn)
+
+
+# ---------- Targets ----------
+
+
+@router.post("/targets", response_class=HTMLResponse)
+def add_target(
+    request: Request,
+    conn: Conn,
+    category_id: Annotated[int, Form()],
+    kind: Annotated[str, Form()],
+    value: Annotated[int, Form()],
+) -> HTMLResponse:
+    try:
+        targets.add_target(conn, category_id, kind, value)
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn, message="Target added.")
+
+
+@router.post("/targets/{target_id}", response_class=HTMLResponse)
+def update_target(
+    target_id: int, request: Request, conn: Conn, value: Annotated[int, Form()]
+) -> HTMLResponse:
+    try:
+        targets.update_target_value(conn, target_id, value)
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn, message="Target saved.")
+
+
+@router.post("/targets/{target_id}/{state}", response_class=HTMLResponse)
+def switch_target(
+    target_id: int, state: Literal["on", "off"], request: Request, conn: Conn
+) -> HTMLResponse:
+    try:
+        targets.set_target_active(conn, target_id, state == "on")
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn)
+
+
+# ---------- Daily checks ----------
+
+
+@router.post("/checks", response_class=HTMLResponse)
+def add_check(request: Request, conn: Conn, name: Annotated[str, Form()] = "") -> HTMLResponse:
+    try:
+        checks.add_check(conn, name)
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn, message=f'Added "{name.strip()}".')
+
+
+@router.post("/checks/{check_id}", response_class=HTMLResponse)
+def rename_check(
+    check_id: int, request: Request, conn: Conn, name: Annotated[str, Form()] = ""
+) -> HTMLResponse:
+    try:
+        checks.rename_check(conn, check_id, name)
+    except ValueError as error:
+        return render_settings(request, conn, error=str(error))
+    return render_settings(request, conn, message="Daily check saved.")
+
+
+@router.post("/checks/{check_id}/{action}", response_class=HTMLResponse)
+def archive_or_restore_check(
+    check_id: int, action: Literal["archive", "restore"], request: Request, conn: Conn
+) -> HTMLResponse:
+    try:
+        checks.set_check_active(conn, check_id, action == "restore")
     except ValueError as error:
         return render_settings(request, conn, error=str(error))
     return render_settings(request, conn)

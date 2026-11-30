@@ -44,6 +44,59 @@ def toggle_check(conn: sqlite3.Connection, check_id: int, day: date) -> bool:
     return not deleted
 
 
+MAX_NAME_LENGTH = 40
+
+
+@dataclass(frozen=True)
+class DailyCheck:
+    id: int
+    name: str
+    is_active: bool
+
+
+def all_checks(conn: sqlite3.Connection) -> list[DailyCheck]:
+    rows = conn.execute("SELECT id, name, is_active FROM daily_check ORDER BY id").fetchall()
+    return [DailyCheck(id=r["id"], name=r["name"], is_active=bool(r["is_active"])) for r in rows]
+
+
+def add_check(conn: sqlite3.Connection, name: str) -> int:
+    clean = _check_name(conn, name, check_id=None)
+    cursor = conn.execute("INSERT INTO daily_check (name) VALUES (?)", (clean,))
+    conn.commit()
+    assert cursor.lastrowid is not None
+    return cursor.lastrowid
+
+
+def rename_check(conn: sqlite3.Connection, check_id: int, name: str) -> None:
+    _require_exists(conn, check_id)
+    clean = _check_name(conn, name, check_id=check_id)
+    conn.execute("UPDATE daily_check SET name = ? WHERE id = ?", (clean, check_id))
+    conn.commit()
+
+
+def set_check_active(conn: sqlite3.Connection, check_id: int, active: bool) -> None:
+    """Archive or restore a check. Its ticks are kept either way."""
+    _require_exists(conn, check_id)
+    conn.execute("UPDATE daily_check SET is_active = ? WHERE id = ?", (int(active), check_id))
+    conn.commit()
+
+
+def _check_name(conn: sqlite3.Connection, name: str, check_id: int | None) -> str:
+    clean = " ".join(name.split())
+    if not clean:
+        raise ValueError("A daily check needs a name.")
+    if len(clean) > MAX_NAME_LENGTH:
+        raise ValueError(f"Daily check names can be at most {MAX_NAME_LENGTH} characters.")
+    if any(c.name.casefold() == clean.casefold() and c.id != check_id for c in all_checks(conn)):
+        raise ValueError(f'There is already a daily check called "{clean}".')
+    return clean
+
+
+def _require_exists(conn: sqlite3.Connection, check_id: int) -> None:
+    if conn.execute("SELECT 1 FROM daily_check WHERE id = ?", (check_id,)).fetchone() is None:
+        raise ValueError("That daily check does not exist.")
+
+
 def _require_active(conn: sqlite3.Connection, check_id: int) -> None:
     row = conn.execute(
         "SELECT 1 FROM daily_check WHERE id = ? AND is_active = 1", (check_id,)

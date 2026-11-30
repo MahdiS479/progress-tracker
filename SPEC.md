@@ -74,6 +74,8 @@ Seed data on first run:
 
 - Category names are 1 to 40 characters and unique, ignoring upper/lower case (also for å, ä, ö). Colours are hex codes like `#55A868`; a new category is offered the first unused colour from a fixed palette.
 - Categories are reordered with up/down buttons. Archiving hides a category from Today, keeps its history and stops a timer running in it. Archived categories can be restored, and come back at the end of the list.
+- A category has at most one target of each kind. `daily_minutes` is 1 to 1440 and `weekly_days` is 1 to 7. Targets can be turned off (kept, but hidden from Today). Targets on archived categories are hidden from Today too.
+- Daily checks follow the same name rules as categories. Archiving a check hides it from Today and keeps its past ticks; it can be restored.
 
 ## 5. KPIs
 

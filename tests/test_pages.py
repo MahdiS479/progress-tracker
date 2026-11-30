@@ -223,3 +223,23 @@ def test_settings_shows_error_for_duplicate_name(db_path: Path) -> None:
     with TestClient(main.app) as client:
         html = client.post("/settings/categories", data={"name": "gym", "color": "#123456"}).text
     assert "already a category" in html
+
+
+def test_settings_change_target_value_shows_on_today(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.get("/")
+        conn = db.connect(db_path)
+        swedish_target = conn.execute("SELECT id FROM target WHERE kind = 'daily_minutes'").fetchone()["id"]
+        conn.close()
+        html = client.post(f"/settings/targets/{swedish_target}", data={"value": "45"}).text
+        today = client.get("/").text
+    assert "Target saved." in html
+    assert "/45</strong> min today" in today
+
+
+def test_settings_add_daily_check_shows_on_today(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        html = client.post("/settings/checks", data={"name": "Read"}).text
+        today = client.get("/").text
+    assert "Added &#34;Read&#34;." in html  # quotes are HTML-escaped
+    assert "</span>Read" in today

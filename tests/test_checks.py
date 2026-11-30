@@ -40,3 +40,26 @@ def test_archived_check_is_hidden_and_cannot_be_ticked(conn: sqlite3.Connection)
     assert checks.checks_for_day(conn, DAY) == []
     with pytest.raises(ValueError):
         checks.toggle_check(conn, prayer(conn), DAY)
+
+
+def test_add_rename_archive_restore_check(conn: sqlite3.Connection) -> None:
+    new_id = checks.add_check(conn, " Read  10 pages ")
+    checks.rename_check(conn, new_id, "Read 20 pages")
+    assert [c.name for c in checks.checks_for_day(conn, DAY)] == ["Prayer", "Read 20 pages"]
+    checks.set_check_active(conn, new_id, False)
+    assert [c.name for c in checks.checks_for_day(conn, DAY)] == ["Prayer"]
+    checks.set_check_active(conn, new_id, True)
+    assert len(checks.checks_for_day(conn, DAY)) == 2
+
+
+@pytest.mark.parametrize("name", ["", "prayer", "x" * 41])
+def test_refuses_bad_or_duplicate_check_names(conn: sqlite3.Connection, name: str) -> None:
+    with pytest.raises(ValueError):
+        checks.add_check(conn, name)
+
+
+def test_archiving_keeps_past_ticks(conn: sqlite3.Connection) -> None:
+    checks.toggle_check(conn, prayer(conn), DAY)
+    checks.set_check_active(conn, prayer(conn), False)
+    checks.set_check_active(conn, prayer(conn), True)
+    assert checks.checks_for_day(conn, DAY)[0].done

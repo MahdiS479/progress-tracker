@@ -1,0 +1,34 @@
+{# Targets: change the value, turn on or off, or add a new one. #}
+<section>
+  <h2>Targets</h2>
+  <div class="settings-list">
+  {% for t in targets %}
+    <form class="settings-row {% if not t.is_active or not t.category_active %}off{% endif %}" hx-post="/settings/targets/{{ t.id }}">
+      <span class="dot" style="--color: {{ t.color }}"></span>
+      <span class="target-name">{{ t.category_name }}{% if not t.category_active %} <span class="tag">archived</span>{% endif %}</span>
+      <input type="number" name="value" value="{{ t.value }}" min="{{ target_limits[t.kind][0] }}"
+             max="{{ target_limits[t.kind][1] }}" required aria-label="{{ t.category_name }} target">
+      <span class="muted">{{ kind_labels[t.kind] }}</span>
+      <button type="submit" class="small">Save</button>
+      {% if t.is_active %}
+      <button type="button" class="small" hx-post="/settings/targets/{{ t.id }}/off">Turn off</button>
+      {% else %}
+      <button type="button" class="small" hx-post="/settings/targets/{{ t.id }}/on">Turn on</button>
+      {% endif %}
+    </form>
+  {% else %}
+    <p class="muted">No targets yet.</p>
+  {% endfor %}
+  </div>
+
+  <form class="settings-row add-row" hx-post="/settings/targets">
+    <select name="category_id" aria-label="Category">
+      {% for c in active_categories %}<option value="{{ c.id }}">{{ c.name }}</option>{% endfor %}
+    </select>
+    <input type="number" name="value" min="1" required placeholder="value" aria-label="Value">
+    <select name="kind" aria-label="Kind">
+      {% for kind, label in kind_labels.items() %}<option value="{{ kind }}">{{ label }}</option>{% endfor %}
+    </select>
+    <button type="submit" class="small primary">Add target</button>
+  </form>
+</section>

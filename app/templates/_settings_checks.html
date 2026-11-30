@@ -1,0 +1,33 @@
+{# Daily checks: rename, archive, restore, add. #}
+<section>
+  <h2>Daily checks</h2>
+  <div class="settings-list">
+  {% for c in active_checks %}
+    <form class="settings-row" hx-post="/settings/checks/{{ c.id }}">
+      <input type="text" name="name" value="{{ c.name }}" maxlength="40" required aria-label="Name">
+      <button type="submit" class="small">Save</button>
+      <button type="button" class="small danger" hx-post="/settings/checks/{{ c.id }}/archive"
+              hx-confirm="Archive {{ c.name }}? It disappears from Today but past ticks are kept.">Archive</button>
+    </form>
+  {% else %}
+    <p class="muted">No daily checks.</p>
+  {% endfor %}
+  </div>
+
+  <form class="settings-row add-row" hx-post="/settings/checks">
+    <input type="text" name="name" maxlength="40" placeholder="New daily check" required aria-label="New daily check">
+    <button type="submit" class="small primary">Add</button>
+  </form>
+
+  {% if archived_checks %}
+  <h3>Archived</h3>
+  <div class="settings-list">
+  {% for c in archived_checks %}
+    <div class="settings-row archived">
+      <span class="archived-name">{{ c.name }}</span>
+      <button type="button" class="small" hx-post="/settings/checks/{{ c.id }}/restore">Restore</button>
+    </div>
+  {% endfor %}
+  </div>
+  {% endif %}
+</section>
