@@ -6,14 +6,14 @@ Routes stay thin: they call functions in sessions.py (and friends) and render a 
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Annotated, Any
 
 from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import checks, db, sessions, web
+from app import checks, db, leak, sessions, web
 from app.categories import Category, active_categories
 from app.clock import now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
 from app.timer import elapsed, format_duration, needs_still_running_check
@@ -125,6 +125,45 @@ def toggle_check(check_id: int, request: Request, conn: Conn) -> HTMLResponse:
     return render_body(request, conn)
 
 
+# ---------- Leaked phone time ----------
+
+
+@app.post("/leak", response_class=HTMLResponse)
+def save_leak(
+    request: Request, conn: Conn, day: Annotated[str, Form()], minutes: Annotated[str, Form()]
+) -> HTMLResponse:
+    entry_day, entry_minutes = parse_date(day), parse_int(minutes)
+    if entry_day is None or entry_minutes is None:
+        return render_body(request, conn, error="Please enter a day and a whole number of minutes.")
+    try:
+        leak.set_leak(conn, entry_day, entry_minutes, today_in_stockholm(now_utc()))
+    except ValueError as error:
+        return render_body(request, conn, error=str(error))
+    return render_body(
+        request, conn, message=f"Saved {entry_minutes} min of phone time for {entry_day:%a %d %b}."
+    )
+
+
+@app.post("/leak/{day}/clear", response_class=HTMLResponse)
+def clear_leak(day: date, request: Request, conn: Conn) -> HTMLResponse:
+    leak.clear_leak(conn, day)
+    return render_body(request, conn)
+
+
+def parse_date(text: str) -> date | None:
+    try:
+        return date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def parse_int(text: str) -> int | None:
+    try:
+        return int(text)
+    except ValueError:
+        return None
+
+
 # ---------- Editing and deleting sessions ----------
 
 
@@ -193,6 +232,7 @@ def today_context(
         "categories": categories,
         "quick_add_minutes": sessions.QUICK_ADD_MINUTES,
         "checks": checks.checks_for_day(conn, today),
+        **leak_context(conn, today),
         "running": running_view(running, now, today) if running else None,
         "sessions": [
             session_view(s, today, categories, editing=(s.id == editing_id))
@@ -200,6 +240,20 @@ def today_context(
         ],
         "error": error,
         "message": message,
+    }
+
+
+def leak_context(conn: sqlite3.Connection, today: date) -> dict[str, Any]:
+    """Yesterday's and today's phone time, and defaults for the entry form."""
+    yesterday = today - timedelta(days=1)
+    days = [("Yesterday", yesterday), ("Today", today)]
+    return {
+        "leak_days": [
+            {"label": label, "iso": day.isoformat(), "minutes": leak.get_leak(conn, day)}
+            for label, day in days
+        ],
+        "leak_default_day": yesterday.isoformat(),
+        "leak_max_day": today.isoformat(),
     }
 
 

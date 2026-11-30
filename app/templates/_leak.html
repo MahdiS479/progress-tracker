@@ -1,0 +1,24 @@
+{# Leaked phone time from Screen Time. Usually entered the next morning for yesterday. #}
+<section>
+  <h2>Phone time</h2>
+  <ul class="leak-days">
+  {% for d in leak_days %}
+    <li>
+      <span class="leak-label">{{ d.label }}</span>
+      {% if d.minutes is none %}
+        <span class="missing">missing</span>
+      {% else %}
+        <strong>{{ d.minutes }} min</strong>
+        <button class="small" hx-post="/leak/{{ d.iso }}/clear"
+                hx-confirm="Clear {{ d.label | lower }}'s phone time? The day will count as missing.">Clear</button>
+      {% endif %}
+    </li>
+  {% endfor %}
+  </ul>
+  <form class="leak-form" hx-post="/leak">
+    <input type="date" name="day" value="{{ leak_default_day }}" max="{{ leak_max_day }}" aria-label="Day" required>
+    <input type="number" name="minutes" min="0" max="1440" step="1" inputmode="numeric"
+           placeholder="minutes" aria-label="Minutes" required>
+    <button type="submit" class="primary">Save</button>
+  </form>
+</section>

@@ -164,3 +164,20 @@ def test_prayer_tick_toggles(db_path: Path) -> None:
         unticked = client.post(f"/checks/{check_id}/toggle").text
     assert 'aria-pressed="true"' in ticked
     assert 'aria-pressed="false"' in unticked
+
+
+def test_leak_entry_saves_and_clears(db_path: Path) -> None:
+    yesterday = (to_stockholm(now_utc()).date() - timedelta(days=1)).isoformat()
+    with TestClient(main.app) as client:
+        assert "missing" in client.get("/").text
+        saved = client.post("/leak", data={"day": yesterday, "minutes": "95"}).text
+        cleared = client.post(f"/leak/{yesterday}/clear").text
+    assert "<strong>95 min</strong>" in saved
+    assert "<strong>95 min</strong>" not in cleared
+
+
+def test_leak_entry_rejects_bad_minutes(db_path: Path) -> None:
+    yesterday = (to_stockholm(now_utc()).date() - timedelta(days=1)).isoformat()
+    with TestClient(main.app) as client:
+        html = client.post("/leak", data={"day": yesterday, "minutes": "lots"}).text
+    assert "whole number of minutes" in html

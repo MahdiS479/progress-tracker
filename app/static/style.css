@@ -51,3 +51,10 @@ button.check-toggle { display: inline-flex; align-items: center; gap: 0.45rem; }
 button.check-toggle .box { display: inline-grid; place-items: center; width: 1.1rem; height: 1.1rem; border: 2px solid #999; border-radius: 4px; font-size: 0.8rem; font-weight: 700; }
 button.check-toggle.done { background: #e3f4e6; border-color: #6a6; }
 button.check-toggle.done .box { background: #3a8a4a; border-color: #3a8a4a; color: #fff; }
+
+.leak-days { list-style: none; padding: 0; margin: 0 0 0.6rem; display: flex; gap: 1.5rem; flex-wrap: wrap; }
+.leak-days li { display: flex; align-items: center; gap: 0.5rem; }
+.leak-label { color: var(--muted); }
+.missing { color: #b07a00; font-style: italic; }
+.leak-form { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+.leak-form input[type="number"] { width: 7rem; }

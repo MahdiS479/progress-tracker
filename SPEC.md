@@ -67,6 +67,8 @@ Seed data on first run:
 
 - One number per day, in minutes. It is usually entered the next morning for the previous day.
 - A day with no entry is "missing", which is different from zero.
+- The Today page shows yesterday's and today's number (or "missing"). The entry form defaults to yesterday. Saving again for the same day replaces the number, and Clear makes the day missing again.
+- The number is 0 to 1440 minutes, and cannot be entered for a future day.
 
 ## 5. KPIs
 
