@@ -86,7 +86,8 @@ Edge cases:
 
 - If leaked time is zero or missing, show the ratio as a dash, never as infinity or an error.
 - Weekly ratio and work share only use days that have a leak entry, and the page says how many days are missing.
-- A gym day is any day with at least one session in the category the gym target points to.
+- A gym day is any day with at least one session in the category the gym target points to. A session crossing midnight counts for both days.
+- On the Today page, target progress includes a running timer up to the moment the page was loaded or last updated by a click. Daily minutes are rounded down to whole minutes.
 - The current day or week does not break a streak until it is over.
 
 ## 6. Pages

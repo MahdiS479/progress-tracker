@@ -10,6 +10,7 @@ from datetime import date, datetime, timedelta
 
 from app.categories import is_active_category
 from app.clock import day_bounds_utc, from_db, to_db
+from app.progress import Interval
 
 
 @dataclass(frozen=True)
@@ -191,6 +192,25 @@ def finished_sessions_for_day(conn: sqlite3.Connection, day: date) -> list[Sessi
         (to_db(day_end), to_db(day_start)),
     ).fetchall()
     return [_to_session(r) for r in rows]
+
+
+def intervals_between(
+    conn: sqlite3.Connection, start_utc: datetime, end_utc: datetime, now_utc: datetime
+) -> list[Interval]:
+    """All sessions overlapping a time window, as intervals. A running timer ends at now."""
+    rows = conn.execute(
+        "SELECT category_id, start_utc, end_utc FROM session "
+        "WHERE start_utc < ? AND (end_utc IS NULL OR end_utc > ?)",
+        (to_db(end_utc), to_db(start_utc)),
+    ).fetchall()
+    return [
+        Interval(
+            category_id=r["category_id"],
+            start_utc=from_db(r["start_utc"]),
+            end_utc=from_db(r["end_utc"]) if r["end_utc"] else now_utc,
+        )
+        for r in rows
+    ]
 
 
 def _set_end(conn: sqlite3.Connection, session_id: int, end_utc: datetime) -> None:

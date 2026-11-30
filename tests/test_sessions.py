@@ -208,3 +208,12 @@ def test_quick_add_does_not_touch_a_running_timer(conn: sqlite3.Connection) -> N
 def test_quick_add_refuses_other_amounts(conn: sqlite3.Connection) -> None:
     with pytest.raises(ValueError):
         sessions.quick_add(conn, category_id(conn, "Swedish"), 45, NOW)
+
+
+def test_intervals_between_includes_running_timer_up_to_now(conn: sqlite3.Connection) -> None:
+    finished_session(conn, "Gym", NOW - timedelta(hours=3), 60)
+    sessions.start_timer(conn, category_id(conn, "Swedish"), NOW - timedelta(minutes=20))
+    intervals = sessions.intervals_between(conn, NOW - timedelta(days=1), NOW + timedelta(days=1), NOW)
+    assert len(intervals) == 2
+    running = next(i for i in intervals if i.category_id == category_id(conn, "Swedish"))
+    assert running.end_utc == NOW

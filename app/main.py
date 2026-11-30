@@ -15,7 +15,9 @@ from fastapi.staticfiles import StaticFiles
 
 from app import checks, db, leak, sessions, web
 from app.categories import Category, active_categories
-from app.clock import now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
+from app.clock import day_bounds_utc, now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
+from app.progress import TargetProgress, target_progress, week_start
+from app.targets import active_targets
 from app.timer import elapsed, format_duration, needs_still_running_check
 from app.web import FORM_MINUTE_FORMAT, FORM_SECOND_FORMAT, Conn, parse_form_time, templates
 
@@ -231,6 +233,7 @@ def today_context(
         "today": today.strftime("%A %d %B %Y"),
         "categories": categories,
         "quick_add_minutes": sessions.QUICK_ADD_MINUTES,
+        "targets": targets_view(conn, now, today),
         "checks": checks.checks_for_day(conn, today),
         **leak_context(conn, today),
         "running": running_view(running, now, today) if running else None,
@@ -240,6 +243,30 @@ def today_context(
         ],
         "error": error,
         "message": message,
+    }
+
+
+TARGET_UNITS = {"daily_minutes": "min today", "weekly_days": "days this week"}
+
+
+def targets_view(conn: sqlite3.Connection, now: datetime, today: date) -> list[dict[str, Any]]:
+    """Progress for each active target, counted from Monday of this week up to now."""
+    window_start, _ = day_bounds_utc(week_start(today))
+    _, window_end = day_bounds_utc(today)
+    intervals = sessions.intervals_between(conn, window_start, window_end, now)
+    return [progress_view(p) for p in target_progress(active_targets(conn), intervals, today)]
+
+
+def progress_view(progress: TargetProgress) -> dict[str, Any]:
+    target = progress.target
+    return {
+        "name": target.category_name,
+        "color": target.color,
+        "done": progress.done,
+        "value": target.value,
+        "unit": TARGET_UNITS[target.kind],
+        "met": progress.met,
+        "percent": min(100, round(100 * progress.done / target.value)) if target.value else 100,
     }
 
 

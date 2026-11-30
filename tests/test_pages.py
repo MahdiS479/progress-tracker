@@ -181,3 +181,11 @@ def test_leak_entry_rejects_bad_minutes(db_path: Path) -> None:
     with TestClient(main.app) as client:
         html = client.post("/leak", data={"day": yesterday, "minutes": "lots"}).text
     assert "whole number of minutes" in html
+
+
+def test_today_page_shows_target_progress(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.post(f"/quick-add/{category_id(db_path, 'Swedish')}/15")
+        html = client.get("/").text
+    assert "/30</strong> min today" in html  # 15, unless run just after midnight
+    assert "<strong>0/4</strong> days this week" in html

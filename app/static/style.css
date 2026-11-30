@@ -58,3 +58,9 @@ button.check-toggle.done .box { background: #3a8a4a; border-color: #3a8a4a; colo
 .missing { color: #b07a00; font-style: italic; }
 .leak-form { display: flex; gap: 0.4rem; flex-wrap: wrap; }
 .leak-form input[type="number"] { width: 7rem; }
+
+.targets { display: grid; gap: 0.7rem; }
+.target-text { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+.bar { height: 0.55rem; background: var(--line); border-radius: 999px; overflow: hidden; }
+.bar .fill { height: 100%; background: var(--color); border-radius: 999px; transition: width 0.3s; }
+.target.met .target-text strong { color: #2d7a3d; }

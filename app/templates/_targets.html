@@ -1,6 +1,20 @@
 {# Today's targets and daily checks. One click ticks or unticks a check. #}
 <section>
   <h2>Targets</h2>
+  <div class="targets">
+  {% for t in targets %}
+    <div class="target {% if t.met %}met{% endif %}" style="--color: {{ t.color }}">
+      <div class="target-text">
+        <span>{{ t.name }}</span>
+        <span><strong>{{ t.done }}/{{ t.value }}</strong> {{ t.unit }}{% if t.met %} ✓{% endif %}</span>
+      </div>
+      <div class="bar" role="progressbar" aria-label="{{ t.name }}" aria-valuemin="0"
+           aria-valuemax="{{ t.value }}" aria-valuenow="{{ t.done }}">
+        <div class="fill" style="width: {{ t.percent }}%"></div>
+      </div>
+    </div>
+  {% endfor %}
+  </div>
   <div class="checks">
   {% for check in checks %}
     <button class="check-toggle {% if check.done %}done{% endif %}" hx-post="/checks/{{ check.id }}/toggle"
