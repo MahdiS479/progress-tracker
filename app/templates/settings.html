@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% set page = "settings" %}
+
+{% block title %}Settings · Progress Tracker{% endblock %}
+{% block body_attrs %}hx-target="#settings-body"{% endblock %}
+
+{% block content %}
+  <main id="settings-body">
+    {% include "_settings_body.html" %}
+  </main>
+{% endblock %}

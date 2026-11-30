@@ -1,0 +1,6 @@
+{# The part of the Settings page that buttons update. #}
+
+{% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+{% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+
+{% include "_settings_categories.html" %}

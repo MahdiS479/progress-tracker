@@ -64,3 +64,15 @@ button.check-toggle.done .box { background: #3a8a4a; border-color: #3a8a4a; colo
 .bar { height: 0.55rem; background: var(--line); border-radius: 999px; overflow: hidden; }
 .bar .fill { height: 100%; background: var(--color); border-radius: 999px; transition: width 0.3s; }
 .target.met .target-text strong { color: #2d7a3d; }
+
+h3 { font-size: 0.95rem; color: var(--muted); margin: 1.4rem 0 0.5rem; }
+.settings-list { display: grid; gap: 0.4rem; }
+.settings-row { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+.settings-row input[type="text"] { flex: 1 1 10rem; min-width: 0; }
+.settings-row input[type="number"] { width: 5.5rem; }
+.settings-row input[type="color"] { width: 2.4rem; height: 2rem; padding: 0.1rem; }
+.row-actions { display: inline-flex; gap: 0.3rem; }
+.add-row { margin-top: 0.8rem; padding-top: 0.8rem; border-top: 1px dashed var(--line); }
+.settings-row.archived { color: var(--muted); }
+.archived-name { flex: 1; }
+button:disabled { opacity: 0.35; cursor: default; }

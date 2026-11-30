@@ -189,3 +189,37 @@ def test_today_page_shows_target_progress(db_path: Path) -> None:
         html = client.get("/").text
     assert "/30</strong> min today" in html  # 15, unless run just after midnight
     assert "<strong>0/4</strong> days this week" in html
+
+
+def test_settings_page_lists_categories(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        html = client.get("/settings").text
+    assert "Settings · Progress Tracker" in html
+    assert 'value="Swedish"' in html
+
+
+def test_settings_rename_shows_on_today(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        swedish = category_id(db_path, "Swedish")
+        html = client.post(f"/settings/categories/{swedish}", data={"name": "Svenska", "color": "#55A868"}).text
+        today = client.get("/").text
+    assert "Category saved." in html
+    assert "Svenska" in today
+
+
+def test_settings_add_and_archive_category(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.get("/")
+        added = client.post("/settings/categories", data={"name": "Reading", "color": "#123456"}).text
+        assert 'value="Reading"' in added
+        reading = category_id(db_path, "Reading")
+        archived = client.post(f"/settings/categories/{reading}/archive").text
+        today = client.get("/").text
+    assert "Archived</h3>" in archived
+    assert f'hx-post="/timer/start/{reading}"' not in today
+
+
+def test_settings_shows_error_for_duplicate_name(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        html = client.post("/settings/categories", data={"name": "gym", "color": "#123456"}).text
+    assert "already a category" in html

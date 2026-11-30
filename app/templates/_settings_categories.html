@@ -1,0 +1,40 @@
+{# Categories: rename, recolour, reorder, archive and restore. #}
+<section>
+  <h2>Categories</h2>
+  <div class="settings-list">
+  {% for c in active_categories %}
+    <form class="settings-row" hx-post="/settings/categories/{{ c.id }}">
+      <input type="color" name="color" value="{{ c.color }}" aria-label="Colour of {{ c.name }}">
+      <input type="text" name="name" value="{{ c.name }}" maxlength="40" required aria-label="Name">
+      <button type="submit" class="small">Save</button>
+      <span class="row-actions">
+        <button type="button" class="small" hx-post="/settings/categories/{{ c.id }}/move/up"
+                {% if loop.first %}disabled{% endif %} aria-label="Move {{ c.name }} up">↑</button>
+        <button type="button" class="small" hx-post="/settings/categories/{{ c.id }}/move/down"
+                {% if loop.last %}disabled{% endif %} aria-label="Move {{ c.name }} down">↓</button>
+        <button type="button" class="small danger" hx-post="/settings/categories/{{ c.id }}/archive"
+                hx-confirm="Archive {{ c.name }}? It disappears from Today but its history is kept. A running {{ c.name }} timer will be stopped.">Archive</button>
+      </span>
+    </form>
+  {% endfor %}
+  </div>
+
+  <form class="settings-row add-row" hx-post="/settings/categories">
+    <input type="color" name="color" value="{{ suggested_color }}" aria-label="Colour">
+    <input type="text" name="name" maxlength="40" placeholder="New category" required aria-label="New category name">
+    <button type="submit" class="small primary">Add</button>
+  </form>
+
+  {% if archived_categories %}
+  <h3>Archived</h3>
+  <div class="settings-list">
+  {% for c in archived_categories %}
+    <div class="settings-row archived">
+      <span class="dot" style="--color: {{ c.color }}"></span>
+      <span class="archived-name">{{ c.name }}</span>
+      <button type="button" class="small" hx-post="/settings/categories/{{ c.id }}/restore">Restore</button>
+    </div>
+  {% endfor %}
+  </div>
+  {% endif %}
+</section>
