@@ -1,33 +1,9 @@
-<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Progress Tracker</title>
-  <script src="/static/htmx.min.js"></script>
-  <style>
-    body { font-family: system-ui, sans-serif; max-width: 40rem; margin: 2rem auto; padding: 0 1rem; color: #222; }
-    h1 { margin-bottom: 0; }
-    h2 { font-size: 1.1rem; margin-top: 2rem; }
-    .muted, .date { color: #666; }
-    .buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-    button { font: inherit; padding: 0.5rem 1rem; border-radius: 6px; border: 1px solid #aaa; background: #fff; cursor: pointer; }
-    button.cat { border-left: 6px solid var(--color); }
-    button.stop { background: var(--color); color: #fff; font-weight: 600; }
-    .running { font-size: 1.2rem; border-left: 6px solid var(--color); padding-left: 0.75rem; }
-    .elapsed { font-variant-numeric: tabular-nums; margin-left: 0.5rem; }
-    .check { background: #fff6dd; border: 1px solid #e0c060; border-radius: 6px; padding: 0.75rem 1rem; }
-    .check form { margin-top: 0.5rem; }
-    .error { background: #fde2e2; border: 1px solid #d88; border-radius: 6px; padding: 0.5rem 1rem; }
-    table { border-collapse: collapse; width: 100%; }
-    th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid #eee; }
-    .dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--color); margin-right: 0.4rem; }
-  </style>
-</head>
-<body hx-target="#today-body">
-  <h1>Progress Tracker</h1>
-  <p class="date">{{ today }} (Stockholm time)</p>
+{% extends "base.html" %}
+{% set page = "today" %}
 
+{% block body_attrs %}hx-target="#today-body"{% endblock %}
+
+{% block content %}
   <main id="today-body">
     {% include "_today_body.html" %}
   </main>
@@ -46,5 +22,4 @@
     }
     setInterval(tick, 1000);
   </script>
-</body>
-</html>
+{% endblock %}

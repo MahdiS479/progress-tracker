@@ -1,34 +1,29 @@
-"""The web app: creates FastAPI and defines the pages and buttons.
+"""The web app: creates FastAPI and defines the Today page and its buttons.
 
-Routes stay thin: they call functions in sessions.py and render a template.
+Routes stay thin: they call functions in sessions.py (and friends) and render a template.
 """
 
 import sqlite3
-from collections.abc import AsyncIterator, Iterator
+from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from datetime import date, datetime
-from pathlib import Path
 from typing import Annotated, Any
 
-from fastapi import Depends, FastAPI, Form, Request
+from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
-from fastapi.templating import Jinja2Templates
 
-from app import db, sessions
-from app.categories import active_categories
+from app import db, sessions, web
+from app.categories import Category, active_categories
 from app.clock import now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
 from app.timer import elapsed, format_duration, needs_still_running_check
-
-APP_DIR = Path(__file__).parent
-DB_PATH: Path = db.DEFAULT_DB_PATH  # tests point this at a temporary file
-FORM_TIME_FORMAT = "%Y-%m-%dT%H:%M"  # what <input type="datetime-local"> uses
+from app.web import FORM_MINUTE_FORMAT, FORM_SECOND_FORMAT, Conn, parse_form_time, templates
 
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Runs once when the server starts: make sure the database is ready."""
-    conn = db.connect(DB_PATH)
+    conn = db.connect(web.DB_PATH)
     try:
         db.init_db(conn)
     finally:
@@ -37,23 +32,10 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 
 
 app = FastAPI(title="Progress Tracker", lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=APP_DIR / "static"), name="static")
-templates = Jinja2Templates(directory=APP_DIR / "templates")
+app.mount("/static", StaticFiles(directory=web.APP_DIR / "static"), name="static")
 
 
-def get_conn() -> Iterator[sqlite3.Connection]:
-    """A dependency: gives each request its own database connection, then closes it."""
-    conn = db.connect(DB_PATH)
-    try:
-        yield conn
-    finally:
-        conn.close()
-
-
-Conn = Annotated[sqlite3.Connection, Depends(get_conn)]
-
-
-# ---------- Pages and buttons ----------
+# ---------- Today page ----------
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -62,12 +44,34 @@ def today_page(request: Request, conn: Conn) -> HTMLResponse:
     return templates.TemplateResponse(request, "today.html", today_context(conn, now_utc()))
 
 
+@app.get("/today/body", response_class=HTMLResponse)
+def today_body(request: Request, conn: Conn) -> HTMLResponse:
+    """Just the changing part, e.g. after pressing Cancel."""
+    return render_body(request, conn)
+
+
+def render_body(
+    request: Request,
+    conn: sqlite3.Connection,
+    *,
+    error: str | None = None,
+    message: str | None = None,
+    editing_id: int | None = None,
+) -> HTMLResponse:
+    """Only the part of the page that changes. HTMX swaps it into the page."""
+    context = today_context(conn, now_utc(), error=error, message=message, editing_id=editing_id)
+    return templates.TemplateResponse(request, "_today_body.html", context)
+
+
+# ---------- Timer ----------
+
+
 @app.post("/timer/start/{category_id}", response_class=HTMLResponse)
 def start(category_id: int, request: Request, conn: Conn) -> HTMLResponse:
     try:
         sessions.start_timer(conn, category_id, now_utc())
     except ValueError as error:
-        return render_body(request, conn, str(error))
+        return render_body(request, conn, error=str(error))
     return render_body(request, conn)
 
 
@@ -84,39 +88,92 @@ def confirm(request: Request, conn: Conn) -> HTMLResponse:
 
 
 @app.post("/timer/stop-at", response_class=HTMLResponse)
-def stop_at(request: Request, conn: Conn, end_local_text: Annotated[str, Form(alias="end_local")] = "") -> HTMLResponse:
-    end_local = parse_form_time(end_local_text)
-    if end_local is None:
-        return render_body(request, conn, "Please enter a valid time.")
+def stop_at(
+    request: Request, conn: Conn, end_local: Annotated[str, Form()] = ""
+) -> HTMLResponse:
+    end = parse_form_time(end_local)
+    if end is None:
+        return render_body(request, conn, error="Please enter a valid time.")
     try:
-        sessions.stop_running_at(conn, stockholm_local_to_utc(end_local), now_utc())
+        sessions.stop_running_at(conn, stockholm_local_to_utc(end), now_utc())
     except ValueError as error:
-        return render_body(request, conn, str(error))
+        return render_body(request, conn, error=str(error))
     return render_body(request, conn)
 
 
-def render_body(request: Request, conn: sqlite3.Connection, error: str | None = None) -> HTMLResponse:
-    """Only the part of the page that changes. HTMX swaps it into the page."""
-    return templates.TemplateResponse(
-        request, "_today_body.html", today_context(conn, now_utc(), error)
-    )
+# ---------- Editing and deleting sessions ----------
+
+
+@app.get("/sessions/{session_id}/edit", response_class=HTMLResponse)
+def edit_session(session_id: int, request: Request, conn: Conn) -> HTMLResponse:
+    """Show today's list with this one row turned into a form."""
+    return render_body(request, conn, editing_id=session_id)
+
+
+@app.post("/sessions/{session_id}", response_class=HTMLResponse)
+def save_session(
+    session_id: int,
+    request: Request,
+    conn: Conn,
+    category_id: Annotated[int, Form()],
+    start_local: Annotated[str, Form()],
+    end_local: Annotated[str, Form()],
+    note: Annotated[str, Form()] = "",
+) -> HTMLResponse:
+    start_time, end_time = parse_form_time(start_local), parse_form_time(end_local)
+    if start_time is None or end_time is None:
+        return render_body(
+            request, conn, error="Please enter a valid start and end time.", editing_id=session_id
+        )
+    try:
+        sessions.update_session(
+            conn,
+            session_id,
+            category_id,
+            stockholm_local_to_utc(start_time),
+            stockholm_local_to_utc(end_time),
+            note,
+            now_utc(),
+        )
+    except ValueError as error:
+        return render_body(request, conn, error=str(error), editing_id=session_id)
+    return render_body(request, conn, message="Session saved.")
+
+
+@app.post("/sessions/{session_id}/delete", response_class=HTMLResponse)
+def delete_session(session_id: int, request: Request, conn: Conn) -> HTMLResponse:
+    try:
+        sessions.delete_session(conn, session_id)
+    except ValueError as error:
+        return render_body(request, conn, error=str(error))
+    return render_body(request, conn, message="Session deleted.")
 
 
 # ---------- Preparing values for the templates ----------
 
 
-def today_context(conn: sqlite3.Connection, now: datetime, error: str | None = None) -> dict[str, Any]:
+def today_context(
+    conn: sqlite3.Connection,
+    now: datetime,
+    *,
+    error: str | None = None,
+    message: str | None = None,
+    editing_id: int | None = None,
+) -> dict[str, Any]:
     """Everything the Today templates need, already formatted for display."""
     today = today_in_stockholm(now)
     running = sessions.running_session(conn)
+    categories = active_categories(conn)
     return {
         "today": today.strftime("%A %d %B %Y"),
-        "categories": active_categories(conn),
+        "categories": categories,
         "running": running_view(running, now, today) if running else None,
         "sessions": [
-            session_view(s, today) for s in sessions.finished_sessions_for_day(conn, today)
+            session_view(s, today, categories, editing=(s.id == editing_id))
+            for s in sessions.finished_sessions_for_day(conn, today)
         ],
         "error": error,
+        "message": message,
     }
 
 
@@ -131,30 +188,43 @@ def running_view(session: sessions.Session, now: datetime, today: date) -> dict[
         "show_check": needs_still_running_check(
             session.start_utc, now, session.still_running_confirmed
         ),
-        "start_input": to_stockholm(session.start_utc).strftime(FORM_TIME_FORMAT),
-        "now_input": to_stockholm(now).strftime(FORM_TIME_FORMAT),
+        "start_input": to_stockholm(session.start_utc).strftime(FORM_MINUTE_FORMAT),
+        "now_input": to_stockholm(now).strftime(FORM_MINUTE_FORMAT),
     }
 
 
-def session_view(session: sessions.Session, today: date) -> dict[str, Any]:
+def session_view(
+    session: sessions.Session, today: date, categories: list[Category], editing: bool
+) -> dict[str, Any]:
     assert session.end_utc is not None
-    return {
+    view: dict[str, Any] = {
+        "id": session.id,
+        "category_id": session.category_id,
         "category_name": session.category_name,
         "color": session.color,
+        "note": session.note,
+        "is_quick_add": session.source == "quick_add",
         "start": time_label(session.start_utc, today),
         "end": time_label(session.end_utc, today),
         "duration": format_duration(session.end_utc - session.start_utc),
+        "editing": editing,
     }
+    if editing:
+        view["start_input"] = to_stockholm(session.start_utc).strftime(FORM_SECOND_FORMAT)
+        view["end_input"] = to_stockholm(session.end_utc).strftime(FORM_SECOND_FORMAT)
+        view["category_options"] = category_options(categories, session)
+    return view
+
+
+def category_options(categories: list[Category], session: sessions.Session) -> list[dict[str, Any]]:
+    """Active categories, plus the session's own category if it has been archived."""
+    options = [{"id": c.id, "name": c.name} for c in categories]
+    if all(c.id != session.category_id for c in categories):
+        options.append({"id": session.category_id, "name": f"{session.category_name} (archived)"})
+    return options
 
 
 def time_label(moment_utc: datetime, today: date) -> str:
     """Stockholm time as 14:30, with the date added if it is not today."""
     local = to_stockholm(moment_utc)
     return local.strftime("%H:%M") if local.date() == today else local.strftime("%d %b %H:%M")
-
-
-def parse_form_time(text: str) -> datetime | None:
-    try:
-        return datetime.strptime(text, FORM_TIME_FORMAT)
-    except ValueError:
-        return None

@@ -21,11 +21,13 @@ class Session:
     start_utc: datetime
     end_utc: datetime | None
     still_running_confirmed: bool
+    source: str
+    note: str | None
 
 
 _SELECT = """
     SELECT s.id, s.category_id, c.name AS category_name, c.color,
-           s.start_utc, s.end_utc, s.still_running_confirmed
+           s.start_utc, s.end_utc, s.still_running_confirmed, s.source, s.note
     FROM session s JOIN category c ON c.id = s.category_id
 """
 
@@ -39,7 +41,22 @@ def _to_session(row: sqlite3.Row) -> Session:
         start_utc=from_db(row["start_utc"]),
         end_utc=from_db(row["end_utc"]) if row["end_utc"] else None,
         still_running_confirmed=bool(row["still_running_confirmed"]),
+        source=row["source"],
+        note=row["note"],
     )
+
+
+def check_session_times(start_utc: datetime, end_utc: datetime, now_utc: datetime) -> None:
+    """Refuse impossible times: the end must be after the start and not in the future."""
+    if end_utc <= start_utc:
+        raise ValueError("The end time must be after the start time.")
+    if end_utc > now_utc:
+        raise ValueError("The end time cannot be in the future.")
+
+
+def get_session(conn: sqlite3.Connection, session_id: int) -> Session | None:
+    row = conn.execute(_SELECT + " WHERE s.id = ?", (session_id,)).fetchone()
+    return _to_session(row) if row else None
 
 
 def running_session(conn: sqlite3.Connection) -> Session | None:
@@ -88,12 +105,46 @@ def stop_running_at(conn: sqlite3.Connection, end_utc: datetime, now_utc: dateti
     running = running_session(conn)
     if running is None:
         raise ValueError("No timer is running.")
-    if end_utc <= running.start_utc:
-        raise ValueError("The end time must be after the start time.")
-    if end_utc > now_utc:
-        raise ValueError("The end time cannot be in the future.")
+    check_session_times(running.start_utc, end_utc, now_utc)
     _set_end(conn, running.id, end_utc)
     conn.commit()
+
+
+def update_session(
+    conn: sqlite3.Connection,
+    session_id: int,
+    category_id: int,
+    start_utc: datetime,
+    end_utc: datetime,
+    note: str,
+    now_utc: datetime,
+) -> None:
+    """Change a finished session. Overlapping other sessions is allowed (see SPEC)."""
+    session = _finished_session(conn, session_id)
+    if category_id != session.category_id and not is_active_category(conn, category_id):
+        raise ValueError("That category is archived.")
+    check_session_times(start_utc, end_utc, now_utc)
+    conn.execute(
+        "UPDATE session SET category_id = ?, start_utc = ?, end_utc = ?, note = ? WHERE id = ?",
+        (category_id, to_db(start_utc), to_db(end_utc), note.strip() or None, session_id),
+    )
+    conn.commit()
+
+
+def delete_session(conn: sqlite3.Connection, session_id: int) -> None:
+    """Delete a finished session. A running timer has to be stopped first."""
+    _finished_session(conn, session_id)
+    conn.execute("DELETE FROM session WHERE id = ?", (session_id,))
+    conn.commit()
+
+
+def _finished_session(conn: sqlite3.Connection, session_id: int) -> Session:
+    session = get_session(conn, session_id)
+    if session is None:
+        raise ValueError("That session no longer exists.")
+    if session.end_utc is None:
+        raise ValueError("A running timer cannot be edited. Stop it first.")
+    return session
 
 
 def confirm_still_running(conn: sqlite3.Connection) -> None:

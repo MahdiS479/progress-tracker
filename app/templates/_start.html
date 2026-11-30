@@ -1,0 +1,13 @@
+{# One start (or stop) button per active category. #}
+<section>
+  <h2>Start</h2>
+  <div class="buttons">
+  {% for c in categories %}
+    {% if running and running.category_id == c.id %}
+    <button class="cat stop" style="--color: {{ c.color }}" hx-post="/timer/stop">Stop {{ c.name }}</button>
+    {% else %}
+    <button class="cat" style="--color: {{ c.color }}" hx-post="/timer/start/{{ c.id }}">{{ c.name }}</button>
+    {% endif %}
+  {% endfor %}
+  </div>
+</section>

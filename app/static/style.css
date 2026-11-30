@@ -1,0 +1,42 @@
+:root {
+  --text: #222; --muted: #666; --line: #e6e6e6; --bg: #fafafa; --card: #fff;
+  --accent: #2f6fdb; --danger: #c0392b;
+}
+* { box-sizing: border-box; }
+body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; color: var(--text); background: var(--bg); }
+header { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 0.5rem; }
+h1 { margin: 0; font-size: 1.6rem; }
+h2 { font-size: 1.05rem; margin: 2rem 0 0.6rem; }
+nav a { margin-left: 1rem; color: var(--muted); text-decoration: none; }
+nav a.current { color: var(--text); font-weight: 600; }
+.muted, .date { color: var(--muted); }
+.date { margin-top: 0.2rem; }
+
+.buttons { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+button { font: inherit; padding: 0.45rem 0.9rem; border-radius: 6px; border: 1px solid #bbb; background: var(--card); cursor: pointer; }
+button:hover { border-color: #888; }
+button.small { padding: 0.2rem 0.55rem; font-size: 0.85rem; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.danger { color: var(--danger); }
+button.cat { border-left: 6px solid var(--color); }
+button.stop { background: var(--color); color: #fff; font-weight: 600; }
+input, select { font: inherit; padding: 0.3rem 0.4rem; border: 1px solid #bbb; border-radius: 5px; background: #fff; }
+
+.running { font-size: 1.2rem; border-left: 6px solid var(--color); padding-left: 0.75rem; }
+.elapsed { font-variant-numeric: tabular-nums; margin-left: 0.5rem; }
+.check { background: #fff6dd; border: 1px solid #e0c060; border-radius: 6px; padding: 0.75rem 1rem; }
+.check form { margin-top: 0.5rem; }
+.error, .message { border-radius: 6px; padding: 0.5rem 1rem; }
+.error { background: #fde2e2; border: 1px solid #d88; }
+.message { background: #e3f4e6; border: 1px solid #8c8; }
+
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--card); }
+th, td { text-align: left; padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 0.85rem; color: var(--muted); }
+td.actions { white-space: nowrap; text-align: right; }
+tr.editing td { background: #f3f7ff; }
+tr.editing input[name="note"] { display: block; margin-top: 0.3rem; width: 100%; }
+.dot { display: inline-block; width: 0.7rem; height: 0.7rem; border-radius: 50%; background: var(--color); margin-right: 0.4rem; }
+.tag { font-size: 0.75rem; color: var(--muted); border: 1px solid var(--line); border-radius: 4px; padding: 0 0.3rem; }
+.note { font-size: 0.85rem; color: var(--muted); margin-top: 0.15rem; }

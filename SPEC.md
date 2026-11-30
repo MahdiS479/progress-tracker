@@ -55,7 +55,8 @@ Seed data on first run:
 - The start time is stored in the database, so a running timer survives closing the browser or restarting the server.
 - Timestamps are stored to the whole second, as UTC text like `2026-11-18T09:30:00+00:00`.
 - If a timer has been running for more than 4 hours when the app is opened, the app asks whether it is still running and offers to set the correct end time. The end time must be after the start and not in the future. If I answer "yes, still running", the app does not ask again for that session.
-- Every session can be edited and deleted afterwards (Milestone 2).
+- Every finished session can be edited (category, start, end, note) and deleted from today's list. A running timer can only be stopped. An edited session follows the same time rules: the end is after the start and not in the future. A session cannot be moved into an archived category, but can keep the archived category it already has.
+- Sessions may overlap each other, both from quick-add and from editing. This lets me add time I forgot to record while a timer is running.
 
 **Quick-add**
 

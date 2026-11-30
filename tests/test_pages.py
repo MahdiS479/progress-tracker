@@ -9,14 +9,14 @@ from pathlib import Path
 import pytest
 from fastapi.testclient import TestClient
 
-from app import db, main, sessions
+from app import db, main, sessions, web
 from app.clock import now_utc, to_stockholm
 
 
 @pytest.fixture
 def db_path(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     path = tmp_path / "test.db"
-    monkeypatch.setattr(main, "DB_PATH", path)
+    monkeypatch.setattr(web, "DB_PATH", path)
     return path
 
 
@@ -87,3 +87,59 @@ def test_stop_at_refuses_a_future_time(db_path: Path) -> None:
         html = client.post("/timer/stop-at", data={"end_local": future}).text
     assert "cannot be in the future" in html
     assert "Stop Swedish" in html
+
+
+def finished_session_today(client: TestClient, db_path: Path, name: str) -> int:
+    client.post(f"/timer/start/{category_id(db_path, name)}")
+    client.post("/timer/stop")
+    conn = db.connect(db_path)
+    try:
+        return conn.execute("SELECT MAX(id) FROM session").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def test_edit_session_shows_form_and_saves(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        session_id = finished_session_today(client, db_path, "Swedish")
+        form_html = client.get(f"/sessions/{session_id}/edit").text
+        assert 'name="start_local"' in form_html
+
+        end = to_stockholm(now_utc())
+        start = end - timedelta(minutes=40)
+        html = client.post(
+            f"/sessions/{session_id}",
+            data={
+                "category_id": str(category_id(db_path, "Study")),
+                "start_local": start.strftime("%Y-%m-%dT%H:%M:%S"),
+                "end_local": end.strftime("%Y-%m-%dT%H:%M:%S"),
+                "note": "flashcards",
+            },
+        ).text
+    assert "Session saved." in html
+    assert "flashcards" in html
+    assert "0:40:00" in html
+
+
+def test_edit_session_with_bad_times_keeps_the_form_open(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        session_id = finished_session_today(client, db_path, "Swedish")
+        now_local = to_stockholm(now_utc())
+        html = client.post(
+            f"/sessions/{session_id}",
+            data={
+                "category_id": str(category_id(db_path, "Swedish")),
+                "start_local": now_local.strftime("%Y-%m-%dT%H:%M:%S"),
+                "end_local": (now_local - timedelta(minutes=5)).strftime("%Y-%m-%dT%H:%M:%S"),
+            },
+        ).text
+    assert "must be after the start" in html
+    assert 'name="start_local"' in html
+
+
+def test_delete_session_removes_it_from_the_list(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        session_id = finished_session_today(client, db_path, "Swedish")
+        html = client.post(f"/sessions/{session_id}/delete").text
+    assert "Session deleted." in html
+    assert "Nothing logged yet today." in html

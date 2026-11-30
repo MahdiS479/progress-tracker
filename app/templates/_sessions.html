@@ -1,0 +1,49 @@
+{# Today's finished sessions. One row at a time can be turned into an edit form. #}
+<section>
+  <h2>Today's sessions</h2>
+  {% if sessions %}
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Category</th><th>Start</th><th>End</th><th>Duration</th><th></th></tr></thead>
+    <tbody>
+    {% for s in sessions %}
+      {% if s.editing %}
+      {# A <form> cannot sit inside a table row, so Save uses hx-include to send this row's inputs. #}
+      <tr class="editing">
+        <td>
+          <select name="category_id" aria-label="Category">
+            {% for o in s.category_options %}
+            <option value="{{ o.id }}" {% if o.id == s.category_id %}selected{% endif %}>{{ o.name }}</option>
+            {% endfor %}
+          </select>
+          <input name="note" value="{{ s.note or '' }}" placeholder="Note" aria-label="Note">
+        </td>
+        <td><input type="datetime-local" step="1" name="start_local" value="{{ s.start_input }}" aria-label="Start" required></td>
+        <td><input type="datetime-local" step="1" name="end_local" value="{{ s.end_input }}" aria-label="End" required></td>
+        <td></td>
+        <td class="actions">
+          <button class="small primary" hx-post="/sessions/{{ s.id }}" hx-include="closest tr">Save</button>
+          <button class="small" hx-get="/today/body">Cancel</button>
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td><span class="dot" style="--color: {{ s.color }}"></span>{{ s.category_name }}{% if s.is_quick_add %} <span class="tag">quick-add</span>{% endif %}{% if s.note %}<div class="note">{{ s.note }}</div>{% endif %}</td>
+        <td>{{ s.start }}</td>
+        <td>{{ s.end }}</td>
+        <td>{{ s.duration }}</td>
+        <td class="actions">
+          <button class="small" hx-get="/sessions/{{ s.id }}/edit">Edit</button>
+          <button class="small danger" hx-post="/sessions/{{ s.id }}/delete"
+                  hx-confirm="Delete this {{ s.category_name }} session ({{ s.start }}–{{ s.end }})?">Delete</button>
+        </td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}
+  <p class="muted">Nothing logged yet today.</p>
+  {% endif %}
+</section>

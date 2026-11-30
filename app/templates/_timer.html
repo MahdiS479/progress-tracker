@@ -1,0 +1,24 @@
+{# The running timer, and the 4-hour "still running?" check. #}
+<section>
+{% if running %}
+  {% if running.show_check %}
+  <div class="check" role="alert">
+    <p>Your <strong>{{ running.category_name }}</strong> timer has been running for {{ running.elapsed }}. Is it still running?</p>
+    <button hx-post="/timer/confirm">Yes, keep it running</button>
+    <form hx-post="/timer/stop-at">
+      <label>Stop it at
+        <input type="datetime-local" name="end_local" value="{{ running.now_input }}"
+               min="{{ running.start_input }}" max="{{ running.now_input }}" required>
+      </label>
+      <button type="submit">Stop at this time</button>
+    </form>
+  </div>
+  {% endif %}
+  <p class="running" style="--color: {{ running.color }}">
+    <strong>{{ running.category_name }}</strong> since {{ running.started }}
+    <span class="elapsed" id="elapsed" data-start="{{ running.start_iso }}">{{ running.elapsed }}</span>
+  </p>
+{% else %}
+  <p class="muted">No timer running.</p>
+{% endif %}
+</section>
