@@ -41,6 +41,7 @@ def test_home_page_has_title_and_a_start_button_per_category(db_path: Path) -> N
         html = client.get("/").text
     assert "<title>Progress Tracker</title>" in html
     assert html.count('hx-post="/timer/start/') == 5
+    assert html.count('hx-post="/quick-add/') == 15
     assert "No timer running." in html
 
 
@@ -143,3 +144,11 @@ def test_delete_session_removes_it_from_the_list(db_path: Path) -> None:
         html = client.post(f"/sessions/{session_id}/delete").text
     assert "Session deleted." in html
     assert "Nothing logged yet today." in html
+
+
+def test_quick_add_button_adds_session_to_todays_list(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        html = client.post(f"/quick-add/{category_id(db_path, 'Swedish')}/30").text
+    assert "Added 30 min of Swedish." in html
+    assert "0:30:00" in html
+    assert "quick-add</span>" in html

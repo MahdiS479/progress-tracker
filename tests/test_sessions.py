@@ -188,3 +188,23 @@ def test_delete_refuses_running_timer(conn: sqlite3.Connection) -> None:
     running = sessions.start_timer(conn, category_id(conn, "Swedish"), NOW)
     with pytest.raises(ValueError):
         sessions.delete_session(conn, running.id)
+
+
+def test_quick_add_creates_finished_session_ending_now(conn: sqlite3.Connection) -> None:
+    added = sessions.quick_add(conn, category_id(conn, "Swedish"), 30, NOW)
+    assert added.start_utc == NOW - timedelta(minutes=30)
+    assert added.end_utc == NOW
+    assert added.source == "quick_add"
+    assert sessions.running_session(conn) is None
+
+
+def test_quick_add_does_not_touch_a_running_timer(conn: sqlite3.Connection) -> None:
+    running = sessions.start_timer(conn, category_id(conn, "Study"), NOW - timedelta(hours=1))
+    sessions.quick_add(conn, category_id(conn, "Swedish"), 15, NOW)
+    still_running = sessions.running_session(conn)
+    assert still_running is not None and still_running.id == running.id
+
+
+def test_quick_add_refuses_other_amounts(conn: sqlite3.Connection) -> None:
+    with pytest.raises(ValueError):
+        sessions.quick_add(conn, category_id(conn, "Swedish"), 45, NOW)

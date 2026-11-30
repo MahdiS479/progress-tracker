@@ -6,7 +6,7 @@ control both.
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 
 from app.categories import is_active_category
 from app.clock import day_bounds_utc, from_db, to_db
@@ -108,6 +108,31 @@ def stop_running_at(conn: sqlite3.Connection, end_utc: datetime, now_utc: dateti
     check_session_times(running.start_utc, end_utc, now_utc)
     _set_end(conn, running.id, end_utc)
     conn.commit()
+
+
+QUICK_ADD_MINUTES: tuple[int, ...] = (15, 30, 60)
+
+
+def quick_add(
+    conn: sqlite3.Connection, category_id: int, minutes: int, now_utc: datetime
+) -> Session:
+    """Add a finished session that ends now and started `minutes` ago.
+
+    It may overlap a running timer or other sessions (see SPEC).
+    """
+    if minutes not in QUICK_ADD_MINUTES:
+        raise ValueError(f"Quick-add is {', '.join(map(str, QUICK_ADD_MINUTES))} minutes.")
+    if not is_active_category(conn, category_id):
+        raise ValueError(f"No active category with id {category_id}")
+    cursor = conn.execute(
+        "INSERT INTO session (category_id, start_utc, end_utc, source) "
+        "VALUES (?, ?, ?, 'quick_add')",
+        (category_id, to_db(now_utc - timedelta(minutes=minutes)), to_db(now_utc)),
+    )
+    conn.commit()
+    added = get_session(conn, cursor.lastrowid)
+    assert added is not None
+    return added
 
 
 def update_session(

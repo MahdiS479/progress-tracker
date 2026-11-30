@@ -101,6 +101,18 @@ def stop_at(
     return render_body(request, conn)
 
 
+# ---------- Quick-add ----------
+
+
+@app.post("/quick-add/{category_id}/{minutes}", response_class=HTMLResponse)
+def quick_add(category_id: int, minutes: int, request: Request, conn: Conn) -> HTMLResponse:
+    try:
+        added = sessions.quick_add(conn, category_id, minutes, now_utc())
+    except ValueError as error:
+        return render_body(request, conn, error=str(error))
+    return render_body(request, conn, message=f"Added {minutes} min of {added.category_name}.")
+
+
 # ---------- Editing and deleting sessions ----------
 
 
@@ -167,6 +179,7 @@ def today_context(
     return {
         "today": today.strftime("%A %d %B %Y"),
         "categories": categories,
+        "quick_add_minutes": sessions.QUICK_ADD_MINUTES,
         "running": running_view(running, now, today) if running else None,
         "sessions": [
             session_view(s, today, categories, editing=(s.id == editing_id))
