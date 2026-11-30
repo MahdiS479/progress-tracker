@@ -1,0 +1,12 @@
+{# Today's targets and daily checks. One click ticks or unticks a check. #}
+<section>
+  <h2>Targets</h2>
+  <div class="checks">
+  {% for check in checks %}
+    <button class="check-toggle {% if check.done %}done{% endif %}" hx-post="/checks/{{ check.id }}/toggle"
+            aria-pressed="{{ 'true' if check.done else 'false' }}">
+      <span class="box">{% if check.done %}✓{% endif %}</span>{{ check.name }}
+    </button>
+  {% endfor %}
+  </div>
+</section>

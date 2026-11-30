@@ -152,3 +152,15 @@ def test_quick_add_button_adds_session_to_todays_list(db_path: Path) -> None:
     assert "Added 30 min of Swedish." in html
     assert "0:30:00" in html
     assert "quick-add</span>" in html
+
+
+def test_prayer_tick_toggles(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.get("/")
+        conn = db.connect(db_path)
+        check_id = conn.execute("SELECT id FROM daily_check WHERE name = 'Prayer'").fetchone()["id"]
+        conn.close()
+        ticked = client.post(f"/checks/{check_id}/toggle").text
+        unticked = client.post(f"/checks/{check_id}/toggle").text
+    assert 'aria-pressed="true"' in ticked
+    assert 'aria-pressed="false"' in unticked

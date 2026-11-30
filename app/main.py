@@ -13,7 +13,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import db, sessions, web
+from app import checks, db, sessions, web
 from app.categories import Category, active_categories
 from app.clock import now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
 from app.timer import elapsed, format_duration, needs_still_running_check
@@ -113,6 +113,18 @@ def quick_add(category_id: int, minutes: int, request: Request, conn: Conn) -> H
     return render_body(request, conn, message=f"Added {minutes} min of {added.category_name}.")
 
 
+# ---------- Daily checks ----------
+
+
+@app.post("/checks/{check_id}/toggle", response_class=HTMLResponse)
+def toggle_check(check_id: int, request: Request, conn: Conn) -> HTMLResponse:
+    try:
+        checks.toggle_check(conn, check_id, today_in_stockholm(now_utc()))
+    except ValueError as error:
+        return render_body(request, conn, error=str(error))
+    return render_body(request, conn)
+
+
 # ---------- Editing and deleting sessions ----------
 
 
@@ -180,6 +192,7 @@ def today_context(
         "today": today.strftime("%A %d %B %Y"),
         "categories": categories,
         "quick_add_minutes": sessions.QUICK_ADD_MINUTES,
+        "checks": checks.checks_for_day(conn, today),
         "running": running_view(running, now, today) if running else None,
         "sessions": [
             session_view(s, today, categories, editing=(s.id == editing_id))
