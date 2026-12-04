@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% set page = "dashboard" %}
+
+{% block title %}Dashboard · Progress Tracker{% endblock %}
+
+{% block content %}
+<main>
+  <section>
+    <h2>Time</h2>
+    <div class="table-wrap">
+      <table class="kpis">
+        <thead>
+          <tr><th></th><th>Today</th><th>This week<br><span class="muted">{{ week_label }}</span></th></tr>
+        </thead>
+        <tbody>
+          <tr class="total"><td>Working time</td><td>{{ work.today }}</td><td>{{ work.week }}</td></tr>
+          {% for row in category_rows %}
+          <tr class="sub" style="--color: {{ row.color }}">
+            <td><span class="dot"></span>{{ row.name }}{% if row.archived %} <span class="tag">archived</span>{% endif %}</td>
+            <td>{{ row.today }}</td><td>{{ row.week }}</td>
+          </tr>
+          {% endfor %}
+          <tr class="total">
+            <td>Leaked time</td>
+            {% for name in ["today", "week"] %}
+            {% set l = leak[name] %}
+            <td>
+              {% if l.leaked is none %}<span class="missing">missing</span>{% else %}{{ l.leaked }}{% endif %}
+              {% if name == "week" and l.missing_days %}
+              <div class="note">{{ l.missing_days }} day{{ "s" if l.missing_days != 1 }} missing</div>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          <tr><td>Work-to-leak ratio</td><td>{{ leak.today.ratio }}</td><td>{{ leak.week.ratio }}</td></tr>
+          <tr><td>Work share</td><td>{{ leak.today.share }}</td><td>{{ leak.week.share }}</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">Ratio and work share for the week use only days with a leak entry.</p>
+  </section>
+
+  <section>
+    <h2>Streaks</h2>
+    {% if streaks %}
+    <div class="table-wrap">
+      <table class="kpis">
+        <thead><tr><th></th><th>Current</th><th>Best</th></tr></thead>
+        <tbody>
+          {% for s in streaks %}
+          <tr {% if s.color %}style="--color: {{ s.color }}"{% endif %}>
+            <td>{% if s.color %}<span class="dot"></span>{% endif %}{{ s.label }}</td>
+            <td>{{ s.current }}</td><td>{{ s.best }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted">No active targets or daily checks.</p>
+    {% endif %}
+  </section>
+</main>
+{% endblock %}

@@ -78,3 +78,7 @@ h3 { font-size: 0.95rem; color: var(--muted); margin: 1.4rem 0 0.5rem; }
 button:disabled { opacity: 0.35; cursor: default; }
 .target-name { flex: 1 1 8rem; }
 .settings-row.off { opacity: 0.55; }
+
+table.kpis td:not(:first-child), table.kpis th:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+table.kpis tr.total td { font-weight: 600; }
+table.kpis tr.sub td:first-child { padding-left: 1.5rem; }

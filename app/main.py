@@ -13,7 +13,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
-from app import checks, db, leak, sessions, settings_routes, web
+from app import checks, dashboard_routes, db, leak, sessions, settings_routes, web
 from app.categories import Category, active_categories
 from app.clock import day_bounds_utc, now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
 from app.progress import TargetProgress, target_progress, week_start
@@ -36,6 +36,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
 app = FastAPI(title="Progress Tracker", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=web.APP_DIR / "static"), name="static")
 app.include_router(settings_routes.router)
+app.include_router(dashboard_routes.router)
 
 
 # ---------- Today page ----------
