@@ -103,3 +103,15 @@ def _require_active(conn: sqlite3.Connection, check_id: int) -> None:
     ).fetchone()
     if row is None:
         raise ValueError("That daily check is archived or does not exist.")
+
+
+def ticked_days(conn: sqlite3.Connection, check_id: int) -> set[date]:
+    """Every day the check was ticked."""
+    rows = conn.execute("SELECT date FROM daily_check_log WHERE check_id = ?", (check_id,)).fetchall()
+    return {date.fromisoformat(r["date"]) for r in rows}
+
+
+def earliest_tick(conn: sqlite3.Connection) -> date | None:
+    """The first day any check was ticked, or None if nothing was ever ticked."""
+    row = conn.execute("SELECT MIN(date) AS first FROM daily_check_log").fetchone()
+    return date.fromisoformat(row["first"]) if row["first"] else None

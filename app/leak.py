@@ -33,3 +33,12 @@ def clear_leak(conn: sqlite3.Connection, day: date) -> None:
     """Remove the entry, so the day counts as missing again."""
     conn.execute("DELETE FROM leak_entry WHERE date = ?", (day.isoformat(),))
     conn.commit()
+
+
+def leaks_between(conn: sqlite3.Connection, first: date, last: date) -> dict[date, int]:
+    """Every entry from first to last (both included). Missing days are simply absent."""
+    rows = conn.execute(
+        "SELECT date, minutes FROM leak_entry WHERE date BETWEEN ? AND ?",
+        (first.isoformat(), last.isoformat()),
+    ).fetchall()
+    return {date.fromisoformat(r["date"]): r["minutes"] for r in rows}

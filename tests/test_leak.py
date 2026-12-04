@@ -46,3 +46,10 @@ def test_refuses_future_day(conn: sqlite3.Connection) -> None:
 def test_refuses_impossible_minutes(conn: sqlite3.Connection, minutes: int) -> None:
     with pytest.raises(ValueError):
         leak.set_leak(conn, YESTERDAY, minutes, TODAY)
+
+
+def test_leaks_between_returns_only_entered_days_in_range(conn: sqlite3.Connection) -> None:
+    leak.set_leak(conn, date(2026, 11, 20), 10, TODAY)
+    leak.set_leak(conn, YESTERDAY, 0, TODAY)
+    leak.set_leak(conn, TODAY, 45, TODAY)
+    assert leak.leaks_between(conn, date(2026, 11, 23), TODAY) == {YESTERDAY: 0, TODAY: 45}

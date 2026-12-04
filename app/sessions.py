@@ -215,3 +215,9 @@ def intervals_between(
 
 def _set_end(conn: sqlite3.Connection, session_id: int, end_utc: datetime) -> None:
     conn.execute("UPDATE session SET end_utc = ? WHERE id = ?", (to_db(end_utc), session_id))
+
+
+def earliest_start(conn: sqlite3.Connection) -> datetime | None:
+    """When the first session started, or None if there are no sessions."""
+    row = conn.execute("SELECT MIN(start_utc) AS first FROM session").fetchone()
+    return from_db(row["first"]) if row["first"] else None

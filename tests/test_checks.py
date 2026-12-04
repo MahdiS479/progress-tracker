@@ -63,3 +63,11 @@ def test_archiving_keeps_past_ticks(conn: sqlite3.Connection) -> None:
     checks.set_check_active(conn, prayer(conn), False)
     checks.set_check_active(conn, prayer(conn), True)
     assert checks.checks_for_day(conn, DAY)[0].done
+
+
+def test_ticked_days_and_earliest_tick(conn: sqlite3.Connection) -> None:
+    assert checks.earliest_tick(conn) is None
+    checks.toggle_check(conn, prayer(conn), date(2026, 11, 28))
+    checks.toggle_check(conn, prayer(conn), date(2026, 11, 30))
+    assert checks.ticked_days(conn, prayer(conn)) == {date(2026, 11, 28), date(2026, 11, 30)}
+    assert checks.earliest_tick(conn) == date(2026, 11, 28)

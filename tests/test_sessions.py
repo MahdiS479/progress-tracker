@@ -217,3 +217,11 @@ def test_intervals_between_includes_running_timer_up_to_now(conn: sqlite3.Connec
     assert len(intervals) == 2
     running = next(i for i in intervals if i.category_id == category_id(conn, "Swedish"))
     assert running.end_utc == NOW
+
+
+def test_earliest_start(conn: sqlite3.Connection) -> None:
+    assert sessions.earliest_start(conn) is None
+    first = datetime(2026, 11, 28, 9, tzinfo=timezone.utc)
+    sessions.quick_add(conn, category_id(conn, "Gym"), 60, first + timedelta(days=2))
+    sessions.quick_add(conn, category_id(conn, "Gym"), 60, first + timedelta(hours=1))
+    assert sessions.earliest_start(conn) == first
