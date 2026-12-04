@@ -11,44 +11,11 @@ Last updated: 4 December 2026.
 | 0: spec and setup | Done |
 | 1: timer | Done |
 | 2: Today page | Done. 112 tests. Mahdi used it daily and found no problems. |
-| 3: KPIs | Built on 4 December 2026. 151 tests. Waiting for Mahdi to check the numbers by hand and confirm three small choices (below). |
+| 3: KPIs | Done on 4 December 2026. 151 tests. Mahdi checked the numbers by hand and they matched. |
 
-## Milestone 3: approved plan
+## Next
 
-The decisions are in `SPEC.md`: the KPI table and "Dashboard rules" in section 5, and the "Done when" list in section 9. The build steps:
-
-1. **`app/kpis.py`**: pure calculations with no database or web code. Minutes per category and working time over a list of days (reuse the midnight splitting in `progress.py`); ratio and work share (return `None` for a dash); a weekly leak summary (total, days with an entry, missing count); one general streak function that takes met/not-met values from oldest to newest and returns (current, best), where an unmet current period does not break the streak.
-2. **Database helpers**: leak entries for a date range (`leak.py`), the days a check was ticked (`checks.py`), and the earliest day with a session or tick, where streak history starts.
-3. **`app/dashboard_routes.py`** plus a `dashboard.html` template at `/dashboard`, and a "Dashboard" link in the menu in `base.html`. Numbers only. Charts are Milestone 4.
-4. **Tests**: `tests/test_kpis.py` covers sessions crossing midnight, a running timer, zero or missing leak, the weekly ratio with missing days, and streaks (unmet today, gaps, weekly targets). One page test goes in `tests/test_pages.py`.
-5. Commit after each working step. At the end, update this file and ask Mahdi to check the numbers by hand.
-
-Page layout agreed:
-
-```
-                    Today        This week (Mon–today)
-Working time        3 h 10 min   14 h 25 min
-  Study             1 h 30 min    6 h 00 min
-  ...
-Leaked time         missing      5 h 20 min   (2 days missing)
-Work-to-leak ratio  –            2.7
-Work share          –            73 %
-
-Streaks             Current   Best
-Swedish 30 min/day     4 days    11 days
-Gym 4 days/week        2 weeks    3 weeks
-Prayer                 9 days    20 days
-```
-
-## Milestone 3: waiting for Mahdi
-
-Built: `app/kpis.py` (calculations), `app/dashboard_routes.py` and `dashboard.html` (the page at `/dashboard`), helpers in `leak.py`, `checks.py` and `sessions.py`, and tests in `tests/test_kpis.py` and `tests/test_pages.py`.
-
-Three things the spec did not settle. Claude picked these, and they go into `SPEC.md` once Mahdi agrees:
-
-1. A week with no leak entry at all shows leaked time as "missing" (not "0 min"), with ratio and work share as dashes.
-2. Each category is rounded down to whole minutes first, and working time is the sum of those rows, so the rows always add up exactly. (Working time can be up to a minute per category lower than rounding the grand total.)
-3. Durations of an hour or more show the minutes with two digits: "1 h 05 min".
+Milestone 4 (charts) is next. Its plan has not been proposed yet, and its "Done when" criteria still need to be added to `SPEC.md` section 9. It will need one JavaScript chart library, which must be agreed with Mahdi first.
 
 ## Open items and known limits
 

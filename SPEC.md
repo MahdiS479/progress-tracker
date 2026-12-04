@@ -101,9 +101,11 @@ Edge cases:
 
 - The Dashboard has a "Today" column and a "This week" column. "This week" means Monday up to and including today.
 - A running timer counts up to the moment the page was loaded, the same as on Today.
-- Durations are shown as "3 h 10 min", or "40 min" under an hour, rounded down to whole minutes.
+- Durations are shown as "3 h 10 min", or "40 min" under an hour, rounded down to whole minutes. Minutes always have two digits after the hours, e.g. "1 h 05 min".
+- Each category's time is rounded down to whole minutes first, and working time is the sum of those rows, so the rows add up exactly.
 - Per-category rows: every active category is shown, even at 0. An archived category is shown only if it has time in that period, so the rows always add up to working time.
 - The Today column shows today's ratio and work share like any other day. Leakage is usually entered the next morning, so they are normally a dash until then.
+- A week with no leak entry on any day shows leaked time as "missing", and the ratio and work share as a dash.
 - Missing leak days for the week are counted from Monday to yesterday. Today without an entry is not counted as missing. If today has an entry, it is used in the weekly ratio and work share.
 - Streaks are shown for every active target on an active category, and every active daily check. A `daily_minutes` target is met on a day when that category has at least the target's minutes that day. A `weekly_days` target is met in a week with at least the target's number of days with time in that category. A daily check is met on a day it was ticked.
 - Target values have no history. Every past day or week is judged against the target's current value.
