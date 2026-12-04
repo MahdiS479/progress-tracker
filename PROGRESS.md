@@ -11,7 +11,7 @@ Last updated: 4 December 2026.
 | 0: spec and setup | Done |
 | 1: timer | Done |
 | 2: Today page | Done. 112 tests. Mahdi used it daily and found no problems. |
-| 3: KPIs | Plan approved on 4 December 2026. Implementation not started. |
+| 3: KPIs | Built on 4 December 2026. 151 tests. Waiting for Mahdi to check the numbers by hand and confirm three small choices (below). |
 
 ## Milestone 3: approved plan
 
@@ -40,6 +40,16 @@ Gym 4 days/week        2 weeks    3 weeks
 Prayer                 9 days    20 days
 ```
 
+## Milestone 3: waiting for Mahdi
+
+Built: `app/kpis.py` (calculations), `app/dashboard_routes.py` and `dashboard.html` (the page at `/dashboard`), helpers in `leak.py`, `checks.py` and `sessions.py`, and tests in `tests/test_kpis.py` and `tests/test_pages.py`.
+
+Three things the spec did not settle. Claude picked these, and they go into `SPEC.md` once Mahdi agrees:
+
+1. A week with no leak entry at all shows leaked time as "missing" (not "0 min"), with ratio and work share as dashes.
+2. Each category is rounded down to whole minutes first, and working time is the sum of those rows, so the rows always add up exactly. (Working time can be up to a minute per category lower than rounding the grand total.)
+3. Durations of an hour or more show the minutes with two digits: "1 h 05 min".
+
 ## Open items and known limits
 
 - Target progress bars on Today update only on a click or page reload. While a timer runs, the clock ticks but the bars do not. Auto-refreshing the page would wipe half-typed input, so this was left alone. Could be solved by refreshing only the Targets section.
@@ -50,5 +60,5 @@ Prayer                 9 days    20 days
 
 - Git is installed but was not on PATH in older PowerShell sessions. If `git` is not found, use `C:\Program Files\Git\cmd\git.exe`. Pushing to GitHub works without a login prompt now.
 - `progress.db` in the project folder holds Mahdi's real data. For manual server tests, point the app at a temporary database by setting `app.web.DB_PATH` (the page tests do this with `monkeypatch`).
-- Calculations live in plain modules (`progress.py`, `timer.py`, `clock.py`); database functions in `sessions.py`, `categories.py`, `targets.py`, `checks.py`, `leak.py`; routes in `main.py` (Today) and `settings_routes.py` (Settings).
+- Calculations live in plain modules (`progress.py`, `timer.py`, `clock.py`); database functions in `sessions.py`, `categories.py`, `targets.py`, `checks.py`, `leak.py`; routes in `main.py` (Today), `settings_routes.py` (Settings) and `dashboard_routes.py` (Dashboard); KPI calculations in `kpis.py`.
 - The "LF will be replaced by CRLF" warnings on commit are harmless.
