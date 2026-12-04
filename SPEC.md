@@ -1,6 +1,6 @@
 # Progress Tracker: Spec
 
-Version 0.2, 4 December 2026. Owner: Mahdi.
+Version 0.3, 4 December 2026. Owner: Mahdi.
 
 This file is the source of truth for what the app does. When a decision changes, this file changes first and the code follows.
 
@@ -16,7 +16,7 @@ It runs only on my PC (localhost) until Milestone 6.
 - FastAPI for the web server
 - SQLite for storage (one database file in the project folder)
 - Jinja2 templates with HTMX for the pages
-- One JavaScript chart library, added in Milestone 4
+- One JavaScript chart library, added in Milestone 4: Chart.js 4.6.2 (MIT licence). The file is saved in `app/static`, like HTMX, so the charts work without an internet connection.
 - pytest for tests
 - A virtual environment and a pinned dependency file
 
@@ -111,6 +111,13 @@ Edge cases:
 - Target values have no history. Every past day or week is judged against the target's current value.
 - Streak history starts at the earliest day that has a session or a tick. The best streak is the longest run ever, including the current one.
 
+**Chart rules** (decided 4 December 2026, Milestone 4)
+
+- The charts are on the Dashboard, below the KPI numbers. A running timer counts up to the moment the page was loaded.
+- Weekly bars: one bar per week for the last 12 weeks, this week included (it is partial). Each bar is split into one coloured part per category, in hours. Every active category is in the chart; an archived category only if it has time in those 12 weeks. Each week's part per category is rounded down to whole minutes, as in the KPI table.
+- Activity heatmap: the last 26 weeks, one square per day, weeks as columns and Monday to Sunday as rows. A day is active when it has any logged time. The colour gets darker with working time: none, under 1 h, 1 to 3 h, 3 to 5 h, 5 h or more. Days after today are left blank. Hovering a square shows the date and the working time.
+- Ratio trend: one point per week for the last 12 weeks, showing the weekly work-to-leak ratio with the same rules as the KPI table (only days with a leak entry count, on both sides). A week where the ratio is a dash (no leak entries, or zero leaked time) is a gap in the line, not a zero.
+
 ## 6. Pages
 
 | Page | Contents | Milestone |
@@ -169,4 +176,11 @@ Also in Milestone 2: editing and deleting sessions (from today's list), and edit
 3. The KPI calculations are plain Python functions with tests, including zero or missing leakage and sessions that cross midnight.
 4. Mahdi has checked the numbers by hand against a day he knows.
 
-Criteria for Milestones 4 to 8 are added here when each one is planned. Their outcomes are in `PLAN.md`.
+**Milestone 4: charts.** Done when:
+
+1. The Dashboard shows weekly bars by category, a calendar heatmap of active days and a ratio trend line, following the chart rules in section 5.
+2. The chart data comes from plain Python functions with tests, including sessions that cross midnight, missing leak days and archived categories.
+3. The charts work without an internet connection.
+4. Mahdi has looked at the charts with his real data and chosen which ones to keep.
+
+Criteria for Milestones 5 to 8 are added here when each one is planned. Their outcomes are in `PLAN.md`.

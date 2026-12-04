@@ -48,6 +48,7 @@ Rules:
 - **Outcome:** weekly bars by category, a calendar heatmap of active days, and a ratio trend line.
 - **Mahdi:** chooses which charts are worth keeping.
 - **Claude Code:** builds the chart data functions and the chart components.
+- **Done when:** the criteria under Milestone 4 in `SPEC.md` are met.
 
 ### 5. Calendar reminders
 
