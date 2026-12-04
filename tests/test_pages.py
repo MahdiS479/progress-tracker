@@ -3,6 +3,8 @@
 Each test points the app at a fresh temporary database file.
 """
 
+import json
+import re
 from datetime import timedelta
 from pathlib import Path
 
@@ -270,3 +272,51 @@ def test_dashboard_with_no_data_shows_dashes(db_path: Path) -> None:
     assert "<td>Working time</td><td>0 min</td><td>0 min</td>" in html
     assert html.count('class="missing"') == 2
     assert "<td>Work-to-leak ratio</td><td>–</td><td>–</td>" in html
+
+
+def chart_data(html: str) -> dict:
+    match = re.search(r'<script type="application/json" id="chart-data">(.*?)</script>', html, re.S)
+    assert match
+    return json.loads(match.group(1))
+
+
+def test_dashboard_shows_charts(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.post(f"/quick-add/{category_id(db_path, 'Study')}/60")
+        today = to_stockholm(now_utc()).date()
+        client.post("/leak", data={"day": today.isoformat(), "minutes": "30"})
+        html = client.get("/dashboard").text
+    assert '<script src="/static/chart.umd.min.js"></script>' in html
+    assert 'id="weekly-bars"' in html and 'id="ratio-trend"' in html
+    data = chart_data(html)
+    assert len(data["weeks"]) == 12
+    study = next(c for c in data["categories"] if c["name"] == "Study")
+    assert study["hours"][-1] == 1.0 and study["durations"][-1] == "1 h 00 min"
+    assert [c["name"] for c in data["categories"]] == ["Study", "Contract work", "Swedish", "Gym", "Projects"]
+    assert data["ratios"] == [None] * 11 + [2.0]  # 60 / 30
+    # 26 weeks of squares, minus the days after today, plus 5 in the legend
+    days_after_today = 6 - today.weekday()
+    assert html.count('class="heat heat-') == 26 * 7 - days_after_today + 5
+    assert html.count('class="heat-blank"') == days_after_today
+    assert f"{today:%a %d %b %Y}: 1 h 00 min" in html
+
+
+def test_dashboard_charts_show_archived_category_only_with_time(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        client.get("/")
+        for name in ("Reading", "Unused"):
+            client.post("/settings/categories", data={"name": name, "color": "#123456"})
+        reading = category_id(db_path, "Reading")
+        client.post(f"/quick-add/{reading}/15")
+        client.post(f"/settings/categories/{reading}/archive")
+        client.post(f"/settings/categories/{category_id(db_path, 'Unused')}/archive")
+        names = [c["name"] for c in chart_data(client.get("/dashboard").text)["categories"]]
+    assert "Reading" in names
+    assert "Unused" not in names
+
+
+def test_chart_library_is_served_locally(db_path: Path) -> None:
+    with TestClient(main.app) as client:
+        response = client.get("/static/chart.umd.min.js")
+    assert response.status_code == 200
+    assert "Chart.js v4.6.2" in response.text[:200]

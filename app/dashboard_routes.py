@@ -1,7 +1,7 @@
-"""The Dashboard page: KPI numbers for today and this week, and streaks.
+"""The Dashboard page: KPI numbers for today and this week, streaks and charts.
 
 The route only gathers data from the database and formats it. All the
-calculations are in kpis.py.
+calculations are in kpis.py and charts.py.
 """
 
 import sqlite3
@@ -11,7 +11,7 @@ from typing import Any
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 
-from app import checks, kpis, leak, sessions
+from app import charts, checks, kpis, leak, sessions
 from app.categories import all_categories
 from app.clock import day_bounds_utc, now_utc, today_in_stockholm
 from app.progress import week_start
@@ -30,11 +30,13 @@ def dashboard_context(conn: sqlite3.Connection, now: datetime) -> dict[str, Any]
     today = today_in_stockholm(now)
     monday = week_start(today)
     history_start = streak_history_start(conn, today)
-    first_needed = min(history_start, monday)
+    chart_mondays = charts.recent_mondays(today, charts.CHART_WEEKS)
+    heatmap_start = charts.recent_mondays(today, charts.HEATMAP_WEEKS)[0]
+    first_needed = min(history_start, heatmap_start)
     by_day = kpis.time_by_day(
         sessions.intervals_between(conn, day_bounds_utc(first_needed)[0], day_bounds_utc(today)[1], now)
     )
-    leaks = leak.leaks_between(conn, monday, today)
+    leaks = leak.leaks_between(conn, chart_mondays[0], today)
     periods = {"today": [today], "week": kpis.days_between(monday, today)}
     return {
         "today": today.strftime("%A %d %B %Y"),
@@ -43,6 +45,9 @@ def dashboard_context(conn: sqlite3.Connection, now: datetime) -> dict[str, Any]
         "category_rows": category_rows(conn, by_day, periods),
         "leak": {name: leak_view(by_day, leaks, days, today) for name, days in periods.items()},
         "streaks": streak_rows(conn, by_day, history_start, today),
+        "chart_data": chart_data(conn, by_day, leaks, chart_mondays, today),
+        "heatmap": heatmap_view(by_day, today),
+        "heat_levels": HEAT_LEVEL_NAMES,
     }
 
 
@@ -124,3 +129,46 @@ def streak_row(label: str, color: str | None, met: list[bool], unit: str) -> dic
 
 def plural(count: int, unit: str) -> str:
     return f"{count} {unit}" if count == 1 else f"{count} {unit}s"
+
+
+# ---------- Charts ----------
+
+HEAT_LEVEL_NAMES = ["no time", "under 1 h", "1 to 3 h", "3 to 5 h", "5 h or more"]
+
+
+def chart_data(
+    conn: sqlite3.Connection, by_day: kpis.TimeByDay, leaks: dict[date, int], mondays: list[date], today: date
+) -> dict[str, Any]:
+    """Everything the two Chart.js charts need, as plain lists that can be turned into JSON."""
+    minutes = charts.weekly_minutes(by_day, mondays, today)
+    bars = []
+    for category in all_categories(conn):
+        weekly = minutes.get(category.id, [0] * len(mondays))
+        if category.is_active or any(weekly):
+            bars.append({
+                "name": category.name,
+                "color": category.color,
+                "hours": [round(m / 60, 2) for m in weekly],
+                "durations": [kpis.format_minutes(m) for m in weekly],
+            })
+    ratios = charts.weekly_ratios(by_day, leaks, mondays, today)
+    return {
+        "weeks": [f"{monday:%d %b}" for monday in mondays],
+        "categories": bars,
+        "ratios": [None if r is None else round(r, 2) for r in ratios],
+    }
+
+
+def heatmap_view(by_day: kpis.TimeByDay, today: date) -> list[list[dict[str, Any] | None]]:
+    """The heatmap squares, one list per week. None is a day after today (left blank)."""
+    return [
+        [
+            None if d is None else {"level": d.level, "title": f"{d.day:%a %d %b %Y}: {heat_title(d.minutes)}"}
+            for d in week
+        ]
+        for week in charts.heatmap(by_day, today, charts.HEATMAP_WEEKS)
+    ]
+
+
+def heat_title(minutes: int) -> str:
+    return kpis.format_minutes(minutes) if minutes else "no time"

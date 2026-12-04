@@ -60,5 +60,75 @@
     <p class="muted">No active targets or daily checks.</p>
     {% endif %}
   </section>
+
+  <section>
+    <h2>Weekly time by category</h2>
+    <div class="chart"><canvas id="weekly-bars" aria-label="Hours per week by category, last 12 weeks"></canvas></div>
+    <p class="note">The last 12 weeks, in hours. Each label is the Monday of the week; this week is not over yet.</p>
+  </section>
+
+  <section>
+    <h2>Active days</h2>
+    <div class="table-wrap">
+      <div class="heatmap-wrap">
+        <div class="heatmap-days"><span>Mon</span><span></span><span>Wed</span><span></span><span>Fri</span><span></span><span>Sun</span></div>
+        <div class="heatmap">
+          {% for week in heatmap %}{% for day in week %}
+          {% if day %}<span class="heat heat-{{ day.level }}" title="{{ day.title }}"></span>{% else %}<span class="heat-blank"></span>{% endif %}
+          {% endfor %}{% endfor %}
+        </div>
+      </div>
+    </div>
+    <div class="heat-legend note">
+      {% for name in heat_levels %}<span><span class="heat heat-{{ loop.index0 }}"></span> {{ name }}</span>{% endfor %}
+    </div>
+    <p class="note">The last 26 weeks. Hover a square to see the date and the working time.</p>
+  </section>
+
+  <section>
+    <h2>Work-to-leak ratio per week</h2>
+    <div class="chart"><canvas id="ratio-trend" aria-label="Work-to-leak ratio per week, last 12 weeks"></canvas></div>
+    <p class="note">Only days with a leak entry count. A week with no leak entries is a gap in the line.</p>
+  </section>
 </main>
+
+<script src="/static/chart.umd.min.js"></script>
+<script type="application/json" id="chart-data">{{ chart_data | tojson }}</script>
+<script>
+  // All numbers are calculated in Python (charts.py). This script only draws them.
+  const data = JSON.parse(document.getElementById("chart-data").textContent);
+
+  new Chart(document.getElementById("weekly-bars"), {
+    type: "bar",
+    data: {
+      labels: data.weeks,
+      datasets: data.categories.map((c) => ({
+        label: c.name, data: c.hours, durations: c.durations, backgroundColor: c.color,
+      })),
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: {
+        x: { stacked: true },
+        y: { stacked: true, beginAtZero: true, title: { display: true, text: "hours" } },
+      },
+      plugins: {
+        tooltip: { callbacks: { label: (ctx) => `${ctx.dataset.label}: ${ctx.dataset.durations[ctx.dataIndex]}` } },
+      },
+    },
+  });
+
+  new Chart(document.getElementById("ratio-trend"), {
+    type: "line",
+    data: {
+      labels: data.weeks,
+      datasets: [{ label: "Work-to-leak ratio", data: data.ratios, borderColor: "#2f6fdb", backgroundColor: "#2f6fdb", spanGaps: false }],
+    },
+    options: {
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, title: { display: true, text: "work ÷ leak" } } },
+      plugins: { legend: { display: false } },
+    },
+  });
+</script>
 {% endblock %}
