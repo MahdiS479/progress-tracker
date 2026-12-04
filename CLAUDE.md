@@ -1,12 +1,16 @@
 # Progress Tracker
 
-A personal, single-user time and habit tracker. Read `SPEC.md` before doing anything. It is the source of truth. Then read `PROGRESS.md` for where the work stands and what is open, and keep it up to date at the end of each milestone.
+A personal, single-user time and habit tracker. Before doing anything, read these three documents:
+
+1. `SPEC.md`: how the app behaves, and the "Done when" criteria for each milestone. It is the source of truth.
+2. `PLAN.md`: the build plan. Every milestone in order, its outcome, and who does what.
+3. `PROGRESS.md`: where the work stands, the approved plan for the current milestone, and open items. Keep it up to date at the end of each milestone.
 
 ## How to work with me
 
 I am Mahdi. I do not write the code in this project, but I want to understand all of it. Python is the language I know.
 
-- Work on one milestone at a time. Do not build anything from a later milestone.
+- Work on one milestone at a time, in the order of `PLAN.md`. Do not build anything from a later milestone. A milestone is done only when I have run its demo myself.
 - Before writing code for a milestone, propose a short plan and wait for my approval.
 - After each change, tell me in plain language what you built and why, and list the files you touched.
 - When you introduce a concept I may not know (a route, a template, a migration), explain it in two or three sentences.

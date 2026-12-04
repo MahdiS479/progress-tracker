@@ -1,6 +1,6 @@
 # Progress Tracker: Spec
 
-Version 0.1, 16 November 2026. Owner: Mahdi.
+Version 0.2, 4 December 2026. Owner: Mahdi.
 
 This file is the source of truth for what the app does. When a decision changes, this file changes first and the code follows.
 
@@ -91,11 +91,23 @@ Seed data on first run:
 
 Edge cases:
 
-- If leaked time is zero or missing, show the ratio as a dash, never as infinity or an error.
-- Weekly ratio and work share only use days that have a leak entry, and the page says how many days are missing.
+- If leaked time is zero or missing, show the ratio as a dash, never as infinity or an error. Work share is a dash when leaked time is missing, or when working time and leaked time are both zero.
+- Weekly ratio and work share only use days that have a leak entry. This applies to both sides: working time on a day with no leak entry is left out of the ratio and work share (the working time number itself still covers the whole week). The page says how many days are missing.
 - A gym day is any day with at least one session in the category the gym target points to. A session crossing midnight counts for both days.
 - On the Today page, target progress includes a running timer up to the moment the page was loaded or last updated by a click. Daily minutes are rounded down to whole minutes.
 - The current day or week does not break a streak until it is over.
+
+**Dashboard rules** (decided 4 December 2026, Milestone 3)
+
+- The Dashboard has a "Today" column and a "This week" column. "This week" means Monday up to and including today.
+- A running timer counts up to the moment the page was loaded, the same as on Today.
+- Durations are shown as "3 h 10 min", or "40 min" under an hour, rounded down to whole minutes.
+- Per-category rows: every active category is shown, even at 0. An archived category is shown only if it has time in that period, so the rows always add up to working time.
+- The Today column shows today's ratio and work share like any other day. Leakage is usually entered the next morning, so they are normally a dash until then.
+- Missing leak days for the week are counted from Monday to yesterday. Today without an entry is not counted as missing. If today has an entry, it is used in the weekly ratio and work share.
+- Streaks are shown for every active target on an active category, and every active daily check. A `daily_minutes` target is met on a day when that category has at least the target's minutes that day. A `weekly_days` target is met in a week with at least the target's number of days with time in that category. A daily check is met on a day it was ticked.
+- Target values have no history. Every past day or week is judged against the target's current value.
+- Streak history starts at the earliest day that has a session or a tick. The best streak is the longest run ever, including the current one.
 
 ## 6. Pages
 
@@ -123,9 +135,9 @@ Logging anything must take one click from the Today page.
 
 ## 9. Milestones
 
-The full plan with outcomes is in the build plan document. Only the current milestone is built.
+The full plan with outcomes is in `PLAN.md`. The "Done when" criteria below are the detailed checklist for each milestone. Only the current milestone is built.
 
-**Milestone 0: setup.** Done when:
+**Milestone 0: spec and setup.** Done when:
 
 1. The project folder is a git repository with a sensible `.gitignore`.
 2. A README says how to install, run and test.
@@ -140,10 +152,19 @@ The full plan with outcomes is in the build plan document. Only the current mile
 4. Pressing stop puts the session in today's list.
 5. The one-running-timer rule and the 4-hour check work, and both have tests.
 
-**Milestone 2: daily logging.** Daily use starts here. Done when:
+**Milestone 2: Today page.** Daily use starts here. Done when:
 
 1. Quick-add buttons, the prayer tick and leak entry work.
 2. The Today page shows target progress, for example "Swedish 20/30 min" and "Gym 2/4".
 3. Categories can be edited in Settings.
 
 Also in Milestone 2: editing and deleting sessions (from today's list), and editing targets and daily checks in Settings.
+
+**Milestone 3: KPIs.** Done when:
+
+1. A Dashboard page shows working time today and this week, in total and per category, plus leaked time, work-to-leak ratio and work share for both, following the rules in section 5.
+2. It shows the current and best streak for every active target and daily check.
+3. The KPI calculations are plain Python functions with tests, including zero or missing leakage and sessions that cross midnight.
+4. Mahdi has checked the numbers by hand against a day he knows.
+
+Criteria for Milestones 4 to 8 are added here when each one is planned. Their outcomes are in `PLAN.md`.
