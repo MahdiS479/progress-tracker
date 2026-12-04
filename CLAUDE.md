@@ -1,6 +1,6 @@
 # Progress Tracker
 
-A personal, single-user time and habit tracker. Read `SPEC.md` before doing anything. It is the source of truth.
+A personal, single-user time and habit tracker. Read `SPEC.md` before doing anything. It is the source of truth. Then read `PROGRESS.md` for where the work stands and what is open, and keep it up to date at the end of each milestone.
 
 ## How to work with me
 
