@@ -13,7 +13,8 @@ from app.clock import to_db
 MAX_NAME_LENGTH = 40
 COLOR_PATTERN = re.compile(r"^#[0-9a-fA-F]{6}$")
 # Colours offered for new categories, in order. The first unused one is suggested.
-PALETTE = ["#4C72B0", "#DD8452", "#55A868", "#C44E52", "#8172B3", "#937860", "#DA8BC3", "#8C8C8C", "#CCB974", "#64B5CD"]
+# Bright iOS-style colours that stand out on the dark theme (see SPEC section 6).
+PALETTE = ["#0A84FF", "#FF9F0A", "#30D158", "#FF375F", "#BF5AF2", "#AC8E68", "#5E5CE6", "#98989D", "#FFD60A", "#64D2FF"]
 
 
 @dataclass(frozen=True)

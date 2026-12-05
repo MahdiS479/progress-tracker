@@ -60,17 +60,36 @@ CREATE TABLE IF NOT EXISTS leak_entry (
 """
 
 SEED_CATEGORIES: list[tuple[str, str]] = [
-    ("Study", "#4C72B0"),
-    ("Contract work", "#DD8452"),
-    ("Swedish", "#55A868"),
-    ("Gym", "#C44E52"),
-    ("Projects", "#8172B3"),
+    ("Study", "#0A84FF"),
+    ("Contract work", "#FF9F0A"),
+    ("Swedish", "#30D158"),
+    ("Gym", "#FF375F"),
+    ("Projects", "#BF5AF2"),
 ]
 SEED_TARGETS: list[tuple[str, str, int]] = [
     ("Swedish", "daily_minutes", 30),
     ("Gym", "weekly_days", 4),
 ]
 SEED_DAILY_CHECKS: list[str] = ["Prayer"]
+
+# Migrations: one-time changes to an existing database. SQLite keeps a number
+# for us (PRAGMA user_version); each migration runs once and raises it.
+SCHEMA_VERSION = 1
+
+# Migration 1 (Milestone 4b): the old default colours, each mapped to the
+# bright colour in the same position of the new palette.
+OLD_TO_BRIGHT_COLORS: dict[str, str] = {
+    "#4C72B0": "#0A84FF",
+    "#DD8452": "#FF9F0A",
+    "#55A868": "#30D158",
+    "#C44E52": "#FF375F",
+    "#8172B3": "#BF5AF2",
+    "#937860": "#AC8E68",
+    "#DA8BC3": "#5E5CE6",
+    "#8C8C8C": "#98989D",
+    "#CCB974": "#FFD60A",
+    "#64B5CD": "#64D2FF",
+}
 
 
 def connect(path: Path | str) -> sqlite3.Connection:
@@ -88,7 +107,33 @@ def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA)
     if _is_empty(conn):
         _seed(conn)
+        _set_version(conn, SCHEMA_VERSION)  # a new database needs no migrations
+    _migrate(conn)
     conn.commit()
+
+
+def schema_version(conn: sqlite3.Connection) -> int:
+    return conn.execute("PRAGMA user_version").fetchone()[0]
+
+
+def _set_version(conn: sqlite3.Connection, version: int) -> None:
+    conn.execute(f"PRAGMA user_version = {int(version)}")  # PRAGMA does not accept ? placeholders
+
+
+def _migrate(conn: sqlite3.Connection) -> None:
+    """Run each migration the database has not had yet, in order."""
+    if schema_version(conn) < 1:
+        brighten_default_colors(conn)
+        _set_version(conn, 1)
+
+
+def brighten_default_colors(conn: sqlite3.Connection) -> None:
+    """Swap old default category colours for the bright ones. Hand-picked colours are kept.
+
+    Upper/lower case is ignored, because the colour picker in Settings saves lower case.
+    """
+    for old, bright in OLD_TO_BRIGHT_COLORS.items():
+        conn.execute("UPDATE category SET color = ? WHERE UPPER(color) = ?", (bright, old))
 
 
 def _is_empty(conn: sqlite3.Connection) -> bool:
