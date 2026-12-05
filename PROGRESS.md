@@ -13,11 +13,13 @@ Last updated: 5 December 2026.
 | 2: Today page | Done. 112 tests. Mahdi used it daily and found no problems. |
 | 3: KPIs | Done on 4 December 2026. 151 tests. Mahdi checked the numbers by hand and they matched. |
 | 4: charts | Done on 5 December 2026. 167 tests. Mahdi ran the demo. Choosing which charts to keep is postponed until there is more data. |
-| 4b: look and feel | Built on 5 December 2026. 175 tests. Waiting for Mahdi to use the restyled app (criterion 5). |
+| 4b: look and feel | Done on 5 December 2026. 175 tests. Mahdi used the restyled app and is happy with it for now. |
 
 ## Next
 
-Milestone 4b (look and feel) is built. Mahdi chose style A, "Rings" (Apple Fitness); style B, "Strain" (Whoop), is kept in mind for ideas once the app is on the phone (Milestone 6), e.g. its dials and uppercase labels. Open: Mahdi uses the restyled app and says whether he is happy (criterion 5 in `SPEC.md`).
+Milestone 5 (calendar reminders) is next. Its plan has not been proposed yet, and its "Done when" criteria still need to be added to `SPEC.md` section 9. It needs Google access and credentials that Mahdi sets up himself (see `PLAN.md`); secrets go only in `.env`.
+
+Milestone 4b (look and feel) is done. Mahdi chose style A, "Rings" (Apple Fitness); style B, "Strain" (Whoop), is kept in mind for ideas once the app is on the phone (Milestone 6), e.g. its dials and uppercase labels.
 
 What 4b changed:
 
