@@ -12,13 +12,16 @@ Last updated: 4 December 2026.
 | 1: timer | Done |
 | 2: Today page | Done. 112 tests. Mahdi used it daily and found no problems. |
 | 3: KPIs | Done on 4 December 2026. 151 tests. Mahdi checked the numbers by hand and they matched. |
-| 4: charts | Built on 4 December 2026. 167 tests. Waiting for Mahdi to look at the charts with his real data and choose which to keep. |
+| 4: charts | Done on 5 December 2026. 167 tests. Mahdi ran the demo. Choosing which charts to keep is postponed until there is more data. |
+| 4b: look and feel | Started 5 December 2026. Style mockups being made. |
 
 ## Next
 
-Milestone 4 (charts) is built. Mahdi's check is open: open the Dashboard with real data, look at the three charts, and choose which to keep (criterion 4 in `SPEC.md` section 9). Charts he drops are removed, and `SPEC.md` is updated in the same change.
+Milestone 4b (look and feel) is in progress: Mahdi picks one of several style mockups inspired by Apple Fitness and Whoop, then the plan for applying it is proposed. Its "Done when" criteria are added to `SPEC.md` once the style is chosen.
 
-Approved plan for Milestone 4 (4 December 2026):
+Still open from Milestone 4: choosing which charts to keep, postponed until there is more data.
+
+Plan used for Milestone 4 (approved 4 December 2026):
 
 - Chart library: Chart.js 4.6.2 (MIT), saved as `app/static/chart.umd.min.js` (checksum matched npm). No new Python dependency, works offline.
 - `app/charts.py`: plain functions for the weekly bars, heatmap and weekly ratio, built on `kpis.time_by_day`. Tests in `tests/test_charts.py`.

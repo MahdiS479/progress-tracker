@@ -50,6 +50,13 @@ Rules:
 - **Claude Code:** builds the chart data functions and the chart components.
 - **Done when:** the criteria under Milestone 4 in `SPEC.md` are met.
 
+### 4b. Look and feel
+
+- **Outcome:** the app looks and feels like a polished fitness app, in the spirit of Apple Fitness and Whoop, on the PC and later on the iPhone.
+- **Mahdi:** picks a style from mockups, then judges the result on each page.
+- **Claude Code:** makes style mockups, then applies the chosen style to Today, Dashboard and Settings with its own CSS (no framework).
+- **Done when:** the criteria under Milestone 4b in `SPEC.md` are met. They are added once a style is chosen.
+
 ### 5. Calendar reminders
 
 - **Outcome:** a daily 20:00 Swedish block and the gym days appear in a separate Google calendar, with notifications on Mahdi's iPhone.

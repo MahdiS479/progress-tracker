@@ -181,6 +181,6 @@ Also in Milestone 2: editing and deleting sessions (from today's list), and edit
 1. The Dashboard shows weekly bars by category, a calendar heatmap of active days and a ratio trend line, following the chart rules in section 5.
 2. The chart data comes from plain Python functions with tests, including sessions that cross midnight, missing leak days and archived categories.
 3. The charts work without an internet connection.
-4. Mahdi has looked at the charts with his real data and chosen which ones to keep.
+4. Mahdi has looked at the charts with his real data and chosen which ones to keep. (Postponed on 5 December 2026: there is not enough data yet. The choice is made later, when the app is tuned.)
 
 Criteria for Milestones 5 to 8 are added here when each one is planned. Their outcomes are in `PLAN.md`.
