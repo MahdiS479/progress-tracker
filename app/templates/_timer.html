@@ -1,24 +1,30 @@
 {# The running timer, and the 4-hour "still running?" check. #}
-<section>
+<section class="card timer-card {% if running %}is-running{% endif %}" {% if running %}style="--c: {{ running.color }}"{% endif %}>
 {% if running %}
   {% if running.show_check %}
   <div class="check" role="alert">
     <p>Your <strong>{{ running.category_name }}</strong> timer has been running for {{ running.elapsed }}. Is it still running?</p>
-    <button hx-post="/timer/confirm">Yes, keep it running</button>
+    <div><button class="small" hx-post="/timer/confirm">Yes, keep it running</button></div>
     <form hx-post="/timer/stop-at">
       <label>Stop it at
         <input type="datetime-local" name="end_local" value="{{ running.now_input }}"
                min="{{ running.start_input }}" max="{{ running.now_input }}" required>
       </label>
-      <button type="submit">Stop at this time</button>
+      <button type="submit" class="small">Stop at this time</button>
     </form>
   </div>
   {% endif %}
-  <p class="running" style="--color: {{ running.color }}">
-    <strong>{{ running.category_name }}</strong> since {{ running.started }}
-    <span class="elapsed" id="elapsed" data-start="{{ running.start_iso }}">{{ running.elapsed }}</span>
-  </p>
+  <div class="label"><span class="pulse"></span>Running since {{ running.started }}</div>
+  <div class="timer-row">
+    <div>
+      <div class="timer-name">{{ running.category_name }}</div>
+      <div class="timer-clock" id="elapsed" data-start="{{ running.start_iso }}">{{ running.elapsed }}</div>
+    </div>
+    <button class="stop" hx-post="/timer/stop" aria-label="Stop the {{ running.category_name }} timer">Stop</button>
+  </div>
 {% else %}
-  <p class="muted">No timer running.</p>
+  <div class="label">Timer</div>
+  <p class="idle">No timer running.</p>
+  <p class="note">Start one from Log time below.</p>
 {% endif %}
 </section>

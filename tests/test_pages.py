@@ -62,7 +62,7 @@ def test_stop_puts_session_in_todays_list(db_path: Path) -> None:
         client.post(f"/timer/start/{category_id(db_path, 'Swedish')}")
         html = client.post("/timer/stop").text
     assert "No timer running." in html
-    assert "</span>Swedish</td>" in html
+    assert '<div class="s-name">Swedish' in html
 
 
 def test_four_hour_check_is_shown_and_can_be_confirmed(db_path: Path) -> None:
@@ -244,7 +244,7 @@ def test_settings_add_daily_check_shows_on_today(db_path: Path) -> None:
         html = client.post("/settings/checks", data={"name": "Read"}).text
         today = client.get("/").text
     assert "Added &#34;Read&#34;." in html  # quotes are HTML-escaped
-    assert "</span>Read" in today
+    assert '<span class="lg-name">Read</span>' in today
 
 
 def test_dashboard_shows_kpis_and_streaks(db_path: Path) -> None:
@@ -256,20 +256,22 @@ def test_dashboard_shows_kpis_and_streaks(db_path: Path) -> None:
         client.post("/leak", data={"day": today.isoformat(), "minutes": "45"})
         html = client.get("/dashboard").text
     assert 'href="/dashboard" class="current"' in html
-    assert "<td>Working time</td><td>1 h 30 min</td>" in html
+    assert '<div class="label">Today</div><div class="big">1 h 30 min</div>' in html
     assert "45 min" in html
     assert "2.0" in html  # 90 / 45
     assert "67 %" in html  # 90 / 135
     assert "Swedish 30 min/day" in html
     assert "Gym 4 days/week" in html
     assert "Prayer" in html
-    assert html.count("<td>1 day</td>") == 4  # Swedish and Prayer: current and best
+    # Swedish and Prayer: current and best
+    assert html.count("<strong>1 day</strong>") == 2
+    assert html.count('<td class="streak-best">1 day</td>') == 2
 
 
 def test_dashboard_with_no_data_shows_dashes(db_path: Path) -> None:
     with TestClient(main.app) as client:
         html = client.get("/dashboard").text
-    assert "<td>Working time</td><td>0 min</td><td>0 min</td>" in html
+    assert html.count('<div class="big">0 min</div>') == 2  # working time today and this week
     assert html.count('class="missing"') == 2
     assert "<td>Work-to-leak ratio</td><td>–</td><td>–</td>" in html
 

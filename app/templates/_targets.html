@@ -1,26 +1,43 @@
-{# Today's targets and daily checks. One click ticks or unticks a check. #}
-<section>
+{# Today's targets and daily checks as rings. One click on a check ticks or unticks it. #}
+<section class="card">
   <h2>Targets</h2>
-  <div class="targets">
-  {% for t in targets %}
-    <div class="target {% if t.met %}met{% endif %}" style="--color: {{ t.color }}">
-      <div class="target-text">
-        <span>{{ t.name }}</span>
-        <span><strong>{{ t.done }}/{{ t.value }}</strong> {{ t.unit }}{% if t.met %} ✓{% endif %}</span>
-      </div>
-      <div class="bar" role="progressbar" aria-label="{{ t.name }}" aria-valuemin="0"
-           aria-valuemax="{{ t.value }}" aria-valuenow="{{ t.done }}">
-        <div class="fill" style="width: {{ t.percent }}%"></div>
-      </div>
-    </div>
-  {% endfor %}
+  {% if rings %}
+  <div class="rings">
+    <svg class="ring-svg" viewBox="-75 -75 150 150" aria-hidden="true">
+      {% for r in rings %}
+      <g style="--c: {{ r.color }}">
+        <circle class="ring-track" r="{{ r.radius }}" stroke-width="{{ r.width }}"></circle>
+        <circle class="ring-fill" r="{{ r.radius }}" stroke-width="{{ r.width }}" transform="rotate(-90)"
+                stroke-dasharray="{{ r.filled }} {{ r.circumference }}"></circle>
+      </g>
+      {% endfor %}
+    </svg>
+    <ul class="ring-legend">
+      {% for t in targets %}
+      <li class="{% if t.met %}met{% endif %}" style="--c: {{ t.color }}" role="progressbar" aria-label="{{ t.name }}"
+          aria-valuemin="0" aria-valuemax="{{ t.value }}" aria-valuenow="{{ t.done }}">
+        <span class="lg-mark"></span>
+        <span>
+          <span class="lg-name">{{ t.name }}</span>
+          <span class="lg-val"><strong>{{ t.done }}/{{ t.value }}</strong> {{ t.unit }}{% if t.met %} ✓{% endif %}</span>
+        </span>
+      </li>
+      {% endfor %}
+      {% for c in checks %}
+      <li>
+        <button class="check-toggle {% if c.done %}done{% endif %}" style="--c: {{ c.color }}"
+                hx-post="/checks/{{ c.id }}/toggle" aria-pressed="{{ 'true' if c.done else 'false' }}">
+          <span class="box">{% if c.done %}✓{% endif %}</span>
+          <span>
+            <span class="lg-name">{{ c.name }}</span>
+            <span class="lg-val">{{ "Done" if c.done else "Tap to tick" }}</span>
+          </span>
+        </button>
+      </li>
+      {% endfor %}
+    </ul>
   </div>
-  <div class="checks">
-  {% for check in checks %}
-    <button class="check-toggle {% if check.done %}done{% endif %}" hx-post="/checks/{{ check.id }}/toggle"
-            aria-pressed="{{ 'true' if check.done else 'false' }}">
-      <span class="box">{% if check.done %}✓{% endif %}</span>{{ check.name }}
-    </button>
-  {% endfor %}
-  </div>
+  {% else %}
+  <p class="muted">No targets or daily checks. Add them in Settings.</p>
+  {% endif %}
 </section>

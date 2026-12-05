@@ -1,10 +1,10 @@
 {# Targets: change the value, turn on or off, or add a new one. #}
-<section>
+<section class="card">
   <h2>Targets</h2>
   <div class="settings-list">
   {% for t in targets %}
     <form class="settings-row {% if not t.is_active or not t.category_active %}off{% endif %}" hx-post="/settings/targets/{{ t.id }}">
-      <span class="dot" style="--color: {{ t.color }}"></span>
+      <span class="lg-mark" style="--c: {{ t.color }}"></span>
       <span class="target-name">{{ t.category_name }}{% if not t.category_active %} <span class="tag">archived</span>{% endif %}</span>
       <input type="number" name="value" value="{{ t.value }}" min="{{ target_limits[t.kind][0] }}"
              max="{{ target_limits[t.kind][1] }}" required aria-label="{{ t.category_name }} target">

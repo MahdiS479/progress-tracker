@@ -1,14 +1,14 @@
 {# One row per active category: start (or stop) the timer, or quick-add time. #}
-<section>
+<section class="card">
   <h2>Log time</h2>
   <div class="cat-rows">
   {% for c in categories %}
-    <div class="cat-row">
+    <div class="cat-row" style="--c: {{ c.color }}">
       {% if running and running.category_id == c.id %}
-      <button class="cat stop" style="--color: {{ c.color }}" hx-post="/timer/stop">Stop {{ c.name }}</button>
+      <button class="cat stop" hx-post="/timer/stop">Stop {{ c.name }}</button>
       {% else %}
-      <button class="cat" style="--color: {{ c.color }}" hx-post="/timer/start/{{ c.id }}"
-              title="Start a {{ c.name }} timer">▶ {{ c.name }}</button>
+      <button class="cat" hx-post="/timer/start/{{ c.id }}"
+              title="Start a {{ c.name }} timer"><span class="lg-mark"></span>{{ c.name }}</button>
       {% endif %}
       {% for minutes in quick_add_minutes %}
       <button class="quick" hx-post="/quick-add/{{ c.id }}/{{ minutes }}"

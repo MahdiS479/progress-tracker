@@ -1,5 +1,5 @@
 {# Categories: rename, recolour, reorder, archive and restore. #}
-<section>
+<section class="card">
   <h2>Categories</h2>
   <div class="settings-list">
   {% for c in active_categories %}
@@ -30,7 +30,7 @@
   <div class="settings-list">
   {% for c in archived_categories %}
     <div class="settings-row archived">
-      <span class="dot" style="--color: {{ c.color }}"></span>
+      <span class="lg-mark" style="--c: {{ c.color }}"></span>
       <span class="archived-name">{{ c.name }}</span>
       <button type="button" class="small" hx-post="/settings/categories/{{ c.id }}/restore">Restore</button>
     </div>

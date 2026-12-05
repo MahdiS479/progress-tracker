@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
   <title>{% block title %}Progress Tracker{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/htmx.min.js"></script>
@@ -10,8 +12,8 @@
 <body {% block body_attrs %}{% endblock %}>
   <header>
     <div>
+      <p class="date">{{ today }} · Stockholm time</p>
       <h1>Progress Tracker</h1>
-      <p class="date">{{ today }} (Stockholm time)</p>
     </div>
     <nav>
       <a href="/" class="{% if page == 'today' %}current{% endif %}">Today</a>
