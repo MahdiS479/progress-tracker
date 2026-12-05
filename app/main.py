@@ -6,6 +6,7 @@ Routes stay thin: they call functions in sessions.py (and friends) and render a 
 import sqlite3
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from dataclasses import asdict
 from datetime import date, datetime, timedelta
 from typing import Annotated, Any
 
@@ -17,6 +18,7 @@ from app import checks, dashboard_routes, db, leak, sessions, settings_routes, w
 from app.categories import Category, active_categories
 from app.clock import day_bounds_utc, now_utc, stockholm_local_to_utc, to_stockholm, today_in_stockholm
 from app.progress import TargetProgress, target_progress, week_start
+from app.rings import ring_layout
 from app.targets import active_targets
 from app.timer import elapsed, format_duration, needs_still_running_check
 from app.web import FORM_MINUTE_FORMAT, FORM_SECOND_FORMAT, Conn, parse_form_time, templates
@@ -231,12 +233,15 @@ def today_context(
     today = today_in_stockholm(now)
     running = sessions.running_session(conn)
     categories = active_categories(conn)
+    targets = targets_view(conn, now, today)
+    check_rows = checks_view(checks.checks_for_day(conn, today))
     return {
         "today": today.strftime("%A %d %B %Y"),
         "categories": categories,
         "quick_add_minutes": sessions.QUICK_ADD_MINUTES,
-        "targets": targets_view(conn, now, today),
-        "checks": checks.checks_for_day(conn, today),
+        "targets": targets,
+        "checks": check_rows,
+        "rings": rings_view(targets, check_rows),
         **leak_context(conn, today),
         "running": running_view(running, now, today) if running else None,
         "sessions": [
@@ -270,6 +275,25 @@ def progress_view(progress: TargetProgress) -> dict[str, Any]:
         "met": progress.met,
         "percent": min(100, round(100 * progress.done / target.value)) if target.value else 100,
     }
+
+
+# Daily checks have no category colour; each gets one of these, in order.
+CHECK_COLORS = ["#64D2FF", "#FFD60A", "#5E5CE6", "#AC8E68", "#98989D"]
+
+
+def checks_view(statuses: list[checks.CheckStatus]) -> list[dict[str, Any]]:
+    return [
+        {"id": c.id, "name": c.name, "done": c.done, "color": CHECK_COLORS[i % len(CHECK_COLORS)]}
+        for i, c in enumerate(statuses)
+    ]
+
+
+def rings_view(targets: list[dict[str, Any]], check_rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """One ring per target, then one per daily check (full when ticked)."""
+    fractions = [t["done"] / t["value"] if t["value"] else 1.0 for t in targets]
+    fractions += [1.0 if c["done"] else 0.0 for c in check_rows]
+    colors = [t["color"] for t in targets] + [c["color"] for c in check_rows]
+    return [{"color": color, **asdict(ring)} for ring, color in zip(ring_layout(fractions), colors)]
 
 
 def leak_context(conn: sqlite3.Connection, today: date) -> dict[str, Any]:
