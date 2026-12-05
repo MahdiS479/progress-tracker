@@ -2,7 +2,7 @@
 
 Where the project stands, and what is open. `SPEC.md` is the source of truth for behaviour and "Done when" criteria. `PLAN.md` lists the milestones. This file is for status, the approved plan for the current milestone, and loose ends.
 
-Last updated: 4 December 2026.
+Last updated: 5 December 2026.
 
 ## Milestones
 
@@ -13,11 +13,19 @@ Last updated: 4 December 2026.
 | 2: Today page | Done. 112 tests. Mahdi used it daily and found no problems. |
 | 3: KPIs | Done on 4 December 2026. 151 tests. Mahdi checked the numbers by hand and they matched. |
 | 4: charts | Done on 5 December 2026. 167 tests. Mahdi ran the demo. Choosing which charts to keep is postponed until there is more data. |
-| 4b: look and feel | Started 5 December 2026. Style mockups being made. |
+| 4b: look and feel | Built on 5 December 2026. 175 tests. Waiting for Mahdi to use the restyled app (criterion 5). |
 
 ## Next
 
-Milestone 4b (look and feel) is in progress: Mahdi picks one of several style mockups inspired by Apple Fitness and Whoop, then the plan for applying it is proposed. Its "Done when" criteria are added to `SPEC.md` once the style is chosen.
+Milestone 4b (look and feel) is built. Mahdi chose style A, "Rings" (Apple Fitness); style B, "Strain" (Whoop), is kept in mind for ideas once the app is on the phone (Milestone 6), e.g. its dials and uppercase labels. Open: Mahdi uses the restyled app and says whether he is happy (criterion 5 in `SPEC.md`).
+
+What 4b changed:
+
+- `style.css` rewritten: dark theme, design tokens (named colours and sizes) at the top, one 36rem column, phone rules under 480 px.
+- Today: timer card with a Stop button, rings for targets and daily checks (`app/rings.py`, tested), sessions as a list with a stacked edit form (a real `<form>` now, no `hx-include`).
+- Dashboard: tiles for working time, tables restyled, charts take fonts and colours from the stylesheet. The ratio line uses monotone smoothing so it never bulges past real values.
+- Colours: new bright palette; migration 1 (`PRAGMA user_version`) swapped old default colours once, case-insensitively, and keeps hand-picked ones. It runs on `progress.db` the first time the server starts after this change.
+- Not checked visually: the 4-hour "still running?" box (it has page tests).
 
 Still open from Milestone 4: choosing which charts to keep, postponed until there is more data.
 
@@ -43,4 +51,5 @@ Milestone 5 (calendar reminders) comes after that. It needs Google access set up
 - `progress.db` in the project folder holds Mahdi's real data. For manual server tests, point the app at a temporary database by setting `app.web.DB_PATH` (the page tests do this with `monkeypatch`).
 - Calculations live in plain modules (`progress.py`, `timer.py`, `clock.py`); database functions in `sessions.py`, `categories.py`, `targets.py`, `checks.py`, `leak.py`; routes in `main.py` (Today), `settings_routes.py` (Settings) and `dashboard_routes.py` (Dashboard); KPI calculations in `kpis.py`; chart data in `charts.py`.
 - The "LF will be replaced by CRLF" warnings on commit are harmless.
+- Database migrations: `db._migrate` runs on every start and uses `PRAGMA user_version`. Add a new migration as the next number; a new database is created at the latest version.
 - Visual check without touching `progress.db`: a demo script that seeds a temporary database and runs the app on port 8765, then `msedge --headless=new --screenshot=... http://127.0.0.1:8765/dashboard`. Node is not installed.
