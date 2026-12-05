@@ -1,6 +1,6 @@
 # Progress Tracker: Spec
 
-Version 0.3, 4 December 2026. Owner: Mahdi.
+Version 0.4, 5 December 2026. Owner: Mahdi.
 
 This file is the source of truth for what the app does. When a decision changes, this file changes first and the code follows.
 
@@ -128,6 +128,13 @@ Edge cases:
 
 Logging anything must take one click from the Today page.
 
+**Look and feel** (decided 5 December 2026, Milestone 4b): style A, "Rings", inspired by Apple Fitness. Style B, "Strain" (Whoop), is kept in mind for later ideas.
+
+- Dark theme: black page, rounded dark-grey cards, bright iOS system colours, big bold numbers, the device's own system font (nothing is downloaded).
+- One narrow column (about 36rem), the same on the PC and the phone. Pages work on a 360 px wide screen without sideways scrolling, except the heatmap, which may scroll on its own.
+- Today shows target progress as concentric rings, one ring per active target and per active daily check, with the numbers ("22/30 min today") next to the rings. A daily check is ticked with one click on its row. Rings get thinner when there are more of them.
+- Category palette for new categories: `#0A84FF`, `#FF9F0A`, `#30D158`, `#FF375F`, `#BF5AF2`, `#AC8E68`, `#5E5CE6`, `#98989D`, `#FFD60A`, `#64D2FF`. On 5 December 2026, categories that still had a colour from the old default palette were switched once to the colour in the same position of this palette. Colours picked by hand were kept. Colours stay editable in Settings.
+
 ## 7. Out of scope
 
 - Points, levels or other game mechanics
@@ -182,5 +189,13 @@ Also in Milestone 2: editing and deleting sessions (from today's list), and edit
 2. The chart data comes from plain Python functions with tests, including sessions that cross midnight, missing leak days and archived categories.
 3. The charts work without an internet connection.
 4. Mahdi has looked at the charts with his real data and chosen which ones to keep. (Postponed on 5 December 2026: there is not enough data yet. The choice is made later, when the app is tuned.)
+
+**Milestone 4b: look and feel.** Done when:
+
+1. Today, Dashboard and Settings use style A (section 6), and everything from Milestones 1 to 4 still works.
+2. Today shows target progress as rings with the numbers beside them, and a daily check is still ticked with one click.
+3. Every page works on a 390 px wide screen without sideways scrolling (the heatmap may scroll on its own).
+4. Categories with an old default colour get the matching bright colour once, and hand-picked colours are kept. This has a test.
+5. Mahdi has used the restyled app and is happy with how it looks.
 
 Criteria for Milestones 5 to 8 are added here when each one is planned. Their outcomes are in `PLAN.md`.
